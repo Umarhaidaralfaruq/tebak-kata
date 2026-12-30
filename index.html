@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ice Breaking Kantor - Tebak Gambar & Kata</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .pop-in { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <!-- LANDING SCREEN -->
+  <div id="screen-landing" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 text-3xl mb-1">🎯</div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Tebak Gambar & Kata</h1>
+        <p class="text-sm text-slate-400">Tools Ice Breaking Kantor (2 Device Real-Time)</p>
+      </div>
+
+      <!-- Buat Room (Operator) -->
+      <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">Di HP Kamu (Remote)</div>
+        <p class="text-xs text-slate-400">Atur kelompok kata, gambar, timer, dan kontrol layar dari HP.</p>
+        <button onclick="startOperator()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold rounded-xl transition">
+          📱 Buka Mode Operator
+        </button>
+      </div>
+
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t border-slate-800"></div>
+        <span class="flex-shrink mx-3 text-xs text-slate-500">ATAU</span>
+        <div class="flex-grow border-t border-slate-800"></div>
+      </div>
+
+      <!-- Gabung Room (Penonton) -->
+      <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Di Tablet / Proyektor</div>
+        <input id="input-room-code" type="text" maxlength="6" placeholder="MASUKKAN KODE ROOM"
+          class="w-full text-center uppercase tracking-widest font-extrabold text-lg bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-4 focus:outline-none focus:border-emerald-500" />
+        <button onclick="startViewer()" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold rounded-xl transition">
+          🖥️ Masuk Mode Penonton
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPERATOR SCREEN -->
+  <div id="screen-operator" class="hidden max-w-lg mx-auto p-4 pb-24 space-y-4">
+    <!-- Header Room Status -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400">Kode Room Penonton:</div>
+        <div class="flex items-center gap-2">
+          <span id="op-room-code" class="text-2xl font-extrabold tracking-widest text-indigo-400">-----</span>
+          <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menunggu...</span>
+        </div>
+      </div>
+      <button onclick="resetRoomCode()" class="text-xs text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl">
+        Ganti Kode
+      </button>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <button id="tab-btn-live" onclick="switchOpTab('live')" class="py-2 text-sm font-bold rounded-lg bg-indigo-600 text-white">🎮 Kontrol Live</button>
+      <button id="tab-btn-edit" onclick="switchOpTab('edit')" class="py-2 text-sm font-bold rounded-lg text-slate-400">📝 Kelola Kata</button>
+    </div>
+
+    <!-- TAB 1: LIVE CONTROL -->
+    <div id="op-tab-live" class="space-y-4">
+      <!-- Pilih Kelompok -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Kelompok Aktif</label>
+        <select id="op-group-select" onchange="selectGroup(this.value)"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 font-bold text-white focus:outline-none focus:border-indigo-500">
+        </select>
+      </div>
+
+      <!-- Preview Kartu Aktif di HP Operator -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <span id="op-word-counter" class="text-xs font-bold text-slate-400">Kata 1 / 1</span>
+          <button id="btn-standby" onclick="toggleStandby()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950">
+            👁️ Layar Standby (Aman)
+          </button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 text-center space-y-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-500">Preview Operator (Rahasia)</div>
+          <div id="op-preview-media" class="flex justify-center items-center min-h-[80px] text-5xl">🎯</div>
+          <div id="op-preview-text" class="text-2xl font-extrabold text-white">-</div>
+        </div>
+
+        <!-- Toggle Visibilitas di Layar Penonton -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-toggle-img" onclick="toggleVisibility('showImage')" class="py-2.5 px-3 rounded-xl font-bold text-xs border transition">
+            🖼️ Gambar: ON
+          </button>
+          <button id="btn-toggle-txt" onclick="toggleVisibility('showText')" class="py-2.5 px-3 rounded-xl font-bold text-xs border transition">
+            🔤 Teks Kata: OFF
+          </button>
+        </div>
+
+        <!-- Navigasi Kata -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="prevWord()" class="py-3.5 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl font-bold text-sm">
+            ⬅️ Sebelumnya
+          </button>
+          <button onclick="nextWord()" class="py-3.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-xl font-bold text-sm text-white">
+            Berikutnya ➡️
+          </button>
+        </div>
+      </div>
+
+      <!-- Skor & Timer & Sound FX -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Skor -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-center">
+          <div class="text-xs text-slate-400 font-bold uppercase">Skor Kelompok</div>
+          <div id="op-score" class="text-3xl font-extrabold text-emerald-400">0</div>
+          <div class="flex gap-2 justify-center">
+            <button onclick="changeScore(-10)" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">-10</button>
+            <button onclick="changeScore(10)" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+10 Benar!</button>
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-center">
+          <div class="text-xs text-slate-400 font-bold uppercase">Timer (Detik)</div>
+          <div id="op-timer" class="text-3xl font-extrabold text-amber-400">60</div>
+          <div class="flex gap-1.5 justify-center">
+            <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">Mulai</button>
+            <button onclick="resetTimer(60)" class="px-2.5 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">60s</button>
+            <button onclick="resetTimer(30)" class="px-2.5 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">30s</button>
+          </div>
+        </div>
+      </div>
+
+      <!--Daftar Cepat Kata dalam Kelompok -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Loncat ke Kata:</div>
+        <div id="op-word-list-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: KELOLA KELOMPOK & KATA -->
+    <div id="op-tab-edit" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm">Tambah Kelompok Baru</h2>
+        </div>
+        <div class="flex gap-2">
+          <input id="new-group-name" type="text" placeholder="Contoh: Kelompok 3 - Divisi IT"
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+          <button onclick="addGroup()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-xl text-sm font-bold">+ Buat</button>
+        </div>
+      </div>
+
+      <!-- Editor Kelompok Terpilih -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <select id="edit-group-select" onchange="renderEditGroup()"
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl p-2.5 font-bold text-sm">
+          </select>
+          <button onclick="deleteCurrentGroup()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-2.5 rounded-xl text-xs font-bold">
+            Hapus
+          </button>
+        </div>
+
+        <!-- Tambah Satuan (Bisa Upload Gambar HP) -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="text-xs font-bold text-indigo-400">Tambah Kata + Gambar / Emoji</div>
+          <input id="add-item-text" type="text" placeholder="Jawaban (misal: Lembur Akhir Bulan)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="add-item-emoji" type="text" placeholder="Emoji / URL Gambar"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+            <label class="flex items-center justify-center bg-slate-800 hover:bg-slate-700 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer text-center">
+              <span>📷 Upload Foto HP</span>
+              <input id="add-item-file" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(this)" />
+            </label>
+          </div>
+          <div id="upload-preview-note" class="hidden text-xs text-emerald-400">✓ Foto siap ditambahkan</div>
+          <button onclick="addSingleItem()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold text-white">
+            + Tambahkan ke Kelompok Ini
+          </button>
+        </div>
+
+        <!-- Bulk Input Cepat -->
+        <details class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <summary class="text-xs font-bold text-slate-300 cursor-pointer">⚡ Paste Banyak Kata Sekaligus (Teks/Emoji)</summary>
+          <div class="mt-2 space-y-2">
+            <p class="text-[11px] text-slate-400">1 baris = 1 kata. Gunakan pemisah <code>|</code> untuk emoji atau URL gambar.<br>Contoh: <code>Rapat Senin Pagi | 👨‍💼📊☕</code></p>
+            <textarea id="bulk-textarea" rows="4" placeholder="Gajian Tiba | 💸🥳&#10;Printer Macet | 🖨️😡&#10;Deadline Mepet | ⏰🏃‍♂️"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs"></textarea>
+            <button onclick="saveBulkItems()" class="w-full py-2 bg-indigo-600 rounded-lg text-xs font-bold">Tambahkan Semua Baris</button>
+          </div>
+        </details>
+
+        <!-- List Item Saat Ini -->
+        <div id="edit-items-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER SCREEN (TABLET / PROYEKTOR) -->
+  <div id="screen-viewer" class="hidden min-h-screen flex flex-col justify-between p-6 md:p-10 bg-gradient-to-br from-slate-950 via-indigo-950/40 to-slate-950">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span id="vw-group-badge" class="px-4 py-1.5 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-sm md:text-base">
+          Menunggu Operator...
+        </span>
+        <span id="vw-word-progress" class="text-slate-400 font-semibold text-sm md:text-base"></span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 px-4 py-2 rounded-2xl text-center">
+          <span class="text-xs text-slate-400 uppercase font-bold block">Skor</span>
+          <span id="vw-score" class="text-xl md:text-2xl font-extrabold text-emerald-400">0</span>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 px-4 py-2 rounded-2xl text-center min-w-[76px]">
+          <span class="text-xs text-slate-400 uppercase font-bold block">Waktu</span>
+          <span id="vw-timer" class="text-xl md:text-2xl font-extrabold text-amber-400">60</span>
+        </div>
+        <button onclick="toggleFullScreen()" title="Layar Penuh" class="p-3 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-300">
+          ⛶
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Display -->
+    <div id="vw-stage" class="my-auto flex flex-col items-center justify-center text-center py-8">
+      <!-- Standby View -->
+      <div id="vw-standby-box" class="space-y-4 pop-in">
+        <div class="text-7xl md:text-8xl mb-2">🎉</div>
+        <h2 id="vw-standby-title" class="text-4xl md:text-6xl font-extrabold tracking-tight text-white">SIAP-SIAP!</h2>
+        <p class="text-lg md:text-2xl text-slate-400">Perhatikan petunjuk di layar</p>
+      </div>
+
+      <!-- Active Game View -->
+      <div id="vw-active-box" class="hidden w-full max-w-4xl flex flex-col items-center justify-center space-y-8 pop-in">
+        <div id="vw-media-container" class="flex items-center justify-center"></div>
+        <div id="vw-text-container" class="px-8 py-4 rounded-3xl bg-slate-900/85 border border-slate-800 shadow-2xl">
+          <span id="vw-word-text" class="text-4xl md:text-6xl font-extrabold tracking-wide text-white"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Status -->
+    <div class="flex items-center justify-between text-xs text-slate-500">
+      <span id="vw-conn-status">Menghubungkan ke Operator...</span>
+      <span>Room: <strong id="vw-room-label" class="text-slate-400">---</strong></span>
+    </div>
+  </div>
+
+  <script>
+    // ================= DEFAULT DATA & STATE =================
+    const DEFAULT_GROUPS = [
+      {
+        id: 'g1',
+        name: 'Kelompok 1 - Kehidupan Kantor',
+        score: 0,
+        items: [
+          { text: 'Rapat Senin Pagi', media: '👨‍💼📊☕' },
+          { text: 'Gajian Turun', media: '💸🥳🛒' },
+          { text: 'Printer Macet', media: '🖨️📄😡' },
+          { text: 'Lembur Akhir Bulan', media: '💻🌙🍜' }
+        ]
+      },
+      {
+        id: 'g2',
+        name: 'Kelompok 2 - Kuliner Istirahat',
+        score: 0,
+        items: [
+          { text: 'Ayam Geprek Pedas', media: '🍗🌶️🔥' },
+          { text: 'Es Kopi Susu', media: '🧊☕🥛' },
+          { text: 'Mie Instan Tanggal Tua', media: '🍜🥚👛' },
+          { text: 'Gorengan Hangat', media: '🍤🍌🫖' }
+        ]
+      }
+    ];
+
+    let groups = JSON.parse(localStorage.getItem('icebreak_groups')) || DEFAULT_GROUPS;
+    let gameState = {
+      groupIndex: 0,
+      wordIndex: 0,
+      standby: true,      // Default aman tidak bocor
+      showImage: true,
+      showText: false,    // Default tebak gambar dulu, teks disembunyikan
+      timer: 60,
+      timerRunning: false,
+      sfx: null
+    };
+
+    let peer = null;
+    let connections = [];
+    let timerInterval = null;
+    let pendingUploadedDataUrl = null;
+    let audioCtx = null;
+
+    function saveGroups() {
+      localStorage.setItem('icebreak_groups', JSON.stringify(groups));
+    }
+
+    // ================= SOUND EFFECTS (WEB AUDIO) =================
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(type) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'next') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4);
+      } else if (type === 'timeup') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.45);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
+      }
+    }
+
+    // ================= PEERJS NETWORKING =================
+    const PEER_PREFIX = 'kantor-tebak-26-';
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function startOperator() {
+      document.getElementById('screen-landing').classList.add('hidden');
+      document.getElementById('screen-operator').classList.remove('hidden');
+
+      let code = sessionStorage.getItem('icebreak_room_code') || generateCode();
+      sessionStorage.setItem('icebreak_room_code', code);
+      setupOperatorPeer(code);
+      renderOperatorUI();
+      renderEditGroupSelect();
+    }
+
+    function resetRoomCode() {
+      const newCode = generateCode();
+      sessionStorage.setItem('icebreak_room_code', newCode);
+      if (peer) peer.destroy();
+      connections = [];
+      setupOperatorPeer(newCode);
+    }
+
+    function setupOperatorPeer(code) {
+      document.getElementById('op-room-code').textContent = code;
+      updateOpBadge(0);
+
+      peer = new Peer(PEER_PREFIX + code);
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') resetRoomCode();
+      });
+
+      peer.on('connection', (conn) => {
+        conn.on('open', () => {
+          connections.push(conn);
+          updateOpBadge(connections.length);
+          sendSyncPayload();
+        });
+        conn.on('close', () => {
+          connections = connections.filter(c => c !== conn);
+          updateOpBadge(connections.length);
+        });
+      });
+    }
+
+    function updateOpBadge(count) {
+      const badge = document.getElementById('op-conn-badge');
+      if (count > 0) {
+        badge.textContent = count + ' Layar Terhubung';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold';
+      } else {
+        badge.textContent = 'Menunggu Penonton...';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold';
+      }
+    }
+
+    function sendSyncPayload(sfx = null) {
+      const activeGroup = groups[gameState.groupIndex] || { name: '-', score: 0, items: [] };
+      const activeItem = activeGroup.items[gameState.wordIndex] || { text: 'Belum ada kata', media: '📝' };
+      const payload = {
+        groupName: activeGroup.name,
+        score: activeGroup.score || 0,
+        wordIndex: gameState.wordIndex,
+        totalWords: activeGroup.items.length,
+        item: activeItem,
+        standby: gameState.standby,
+        showImage: gameState.showImage,
+        showText: gameState.showText,
+        timer: gameState.timer,
+        sfx: sfx
+      };
+      connections.forEach(c => { if (c.open) c.send(payload); });
+    }
+
+    // ================= OPERATOR CONTROLS =================
+    function switchOpTab(tab) {
+      const isLive = tab === 'live';
+      document.getElementById('op-tab-live').classList.toggle('hidden', !isLive);
+      document.getElementById('op-tab-edit').classList.toggle('hidden', isLive);
+      document.getElementById('tab-btn-live').className = isLive
+        ? 'py-2 text-sm font-bold rounded-lg bg-indigo-600 text-white'
+        : 'py-2 text-sm font-bold rounded-lg text-slate-400';
+      document.getElementById('tab-btn-edit').className = !isLive
+        ? 'py-2 text-sm font-bold rounded-lg bg-indigo-600 text-white'
+        : 'py-2 text-sm font-bold rounded-lg text-slate-400';
+      if (isLive) renderOperatorUI();
+      else renderEditGroupSelect();
+    }
+
+    function renderOperatorUI() {
+      if (gameState.groupIndex >= groups.length) gameState.groupIndex = 0;
+      const select = document.getElementById('op-group-select');
+      select.innerHTML = groups.map((g, idx) =>
+        `<option value="${idx}" ${idx === gameState.groupIndex ? 'selected' : ''}>${g.name} (${g.items.length} kata)</option>`
+      ).join('');
+
+      const grp = groups[gameState.groupIndex];
+      if (!grp) return;
+      if (gameState.wordIndex >= grp.items.length) gameState.wordIndex = Math.max(0, grp.items.length - 1);
+
+      const item = grp.items[gameState.wordIndex] || { text: 'Kosong', media: '➕' };
+      document.getElementById('op-word-counter').textContent = `Kata ${grp.items.length ? gameState.wordIndex + 1 : 0} / ${grp.items.length}`;
+      document.getElementById('op-preview-text').textContent = item.text;
+      renderMediaElement(document.getElementById('op-preview-media'), item.media, 'max-h-36 rounded-xl object-contain', 'text-5xl');
+
+      // Standby button state
+      const btnStandby = document.getElementById('btn-standby');
+      if (gameState.standby) {
+        btnStandby.textContent = '▶️ Tampilkan ke Penonton';
+        btnStandby.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 animate-pulse';
+      } else {
+        btnStandby.textContent = '🙈 Sembunyikan (Standby)';
+        btnStandby.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950';
+      }
+
+      // Visibility toggles
+      const btnImg = document.getElementById('btn-toggle-img');
+      btnImg.textContent = `🖼️ Gambar: ${gameState.showImage ? 'ON' : 'OFF'}`;
+      btnImg.className = `py-2.5 px-3 rounded-xl font-bold text-xs border transition ${gameState.showImage ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+
+      const btnTxt = document.getElementById('btn-toggle-txt');
+      btnTxt.textContent = `🔤 Teks Kata: ${gameState.showText ? 'ON' : 'OFF'}`;
+      btnTxt.className = `py-2.5 px-3 rounded-xl font-bold text-xs border transition ${gameState.showText ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+
+      document.getElementById('op-score').textContent = grp.score || 0;
+      document.getElementById('op-timer').textContent = gameState.timer;
+
+      // Pills loncat kata
+      document.getElementById('op-word-list-pills').innerHTML = grp.items.map((it, idx) =>
+        `<button onclick="jumpToWord(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${idx === gameState.wordIndex ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'}">
+          ${idx + 1}. ${it.text}
+        </button>`
+      ).join('');
+    }
+
+    function renderMediaElement(container, mediaStr, imgClass, emojiClass) {
+      container.innerHTML = '';
+      if (!mediaStr) return;
+      if (mediaStr.startsWith('data:image') || mediaStr.startsWith('http://') || mediaStr.startsWith('https://')) {
+        const img = document.createElement('img');
+        img.src = mediaStr;
+        img.className = imgClass;
+        container.appendChild(img);
+      } else {
+        const span = document.createElement('div');
+        span.className = emojiClass;
+        span.textContent = mediaStr;
+        container.appendChild(span);
+      }
+    }
+
+    function selectGroup(index) {
+      gameState.groupIndex = parseInt(index, 10);
+      gameState.wordIndex = 0;
+      gameState.standby = true; // Otomatis standby saat ganti kelompok agar kata pertama tidak bocor
+      renderOperatorUI();
+      sendSyncPayload();
+    }
+
+    function toggleStandby() {
+      gameState.standby = !gameState.standby;
+      renderOperatorUI();
+      sendSyncPayload(gameState.standby ? null : 'next');
+    }
+
+    function toggleVisibility(field) {
+      gameState[field] = !gameState[field];
+      renderOperatorUI();
+      sendSyncPayload();
+    }
+
+    function nextWord() {
+      const grp = groups[gameState.groupIndex];
+      if (!grp || !grp.items.length) return;
+      if (gameState.wordIndex < grp.items.length - 1) {
+        gameState.wordIndex++;
+        // Kalau sedang mode tebak gambar, otomatis sembunyikan teks jawaban saat pindah kata berikutnya
+        if (gameState.showImage) gameState.showText = false;
+        renderOperatorUI();
+        sendSyncPayload('next');
+      }
+    }
+
+    function prevWord() {
+      if (gameState.wordIndex > 0) {
+        gameState.wordIndex--;
+        renderOperatorUI();
+        sendSyncPayload('next');
+      }
+    }
+
+    function jumpToWord(idx) {
+      gameState.wordIndex = idx;
+      if (gameState.showImage) gameState.showText = false;
+      renderOperatorUI();
+      sendSyncPayload('next');
+    }
+
+    function changeScore(delta) {
+      const grp = groups[gameState.groupIndex];
+      if (!grp) return;
+      grp.score = (grp.score || 0) + delta;
+      saveGroups();
+      renderOperatorUI();
+      sendSyncPayload(delta > 0 ? 'correct' : null);
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('btn-timer-toggle');
+      if (gameState.timerRunning) {
+        clearInterval(timerInterval);
+        gameState.timerRunning = false;
+        btn.textContent = 'Mulai';
+      } else {
+        gameState.timerRunning = true;
+        btn.textContent = 'Pause';
+        timerInterval = setInterval(() => {
+          if (gameState.timer > 0) {
+            gameState.timer--;
+            document.getElementById('op-timer').textContent = gameState.timer;
+            sendSyncPayload(gameState.timer === 0 ? 'timeup' : null);
+          } else {
+            clearInterval(timerInterval);
+            gameState.timerRunning = false;
+            btn.textContent = 'Mulai';
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer(sec) {
+      clearInterval(timerInterval);
+      gameState.timerRunning = false;
+      gameState.timer = sec;
+      document.getElementById('btn-timer-toggle').textContent = 'Mulai';
+      document.getElementById('op-timer').textContent = sec;
+      sendSyncPayload();
+    }
+
+    // ================= EDITOR KELOMPOK & UPLOAD GAMBAR =================
+    function renderEditGroupSelect() {
+      const sel = document.getElementById('edit-group-select');
+      sel.innerHTML = groups.map((g, idx) => `<option value="${idx}">${g.name}</option>`).join('');
+      sel.value = gameState.groupIndex;
+      renderEditGroup();
+    }
+
+    function renderEditGroup() {
+      const idx = parseInt(document.getElementById('edit-group-select').value || '0', 10);
+      const grp = groups[idx];
+      const list = document.getElementById('edit-items-list');
+      if (!grp) { list.innerHTML = ''; return; }
+
+      list.innerHTML = grp.items.map((it, i) => `
+        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-3 overflow-hidden">
+            <span class="text-xs font-bold text-slate-500">${i + 1}.</span>
+            <span class="text-lg">${it.media && it.media.startsWith('data:image') ? '🖼️' : (it.media || '📝')}</span>
+            <span class="text-sm font-semibold truncate">${it.text}</span>
+          </div>
+          <button onclick="removeItem(${idx}, ${i})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addGroup() {
+      const input = document.getElementById('new-group-name');
+      const name = input.value.trim();
+      if (!name) return;
+      groups.push({ id: 'g' + Date.now(), name, score: 0, items: [] });
+      input.value = '';
+      saveGroups();
+      gameState.groupIndex = groups.length - 1;
+      renderEditGroupSelect();
+    }
+
+    function deleteCurrentGroup() {
+      if (groups.length <= 1) return alert('Minimal harus ada 1 kelompok.');
+      const idx = parseInt(document.getElementById('edit-group-select').value, 10);
+      groups.splice(idx, 1);
+      gameState.groupIndex = 0;
+      saveGroups();
+      renderEditGroupSelect();
+    }
+
+    // Kompres gambar dari HP agar ringan dikirim real-time lewat PeerJS
+    function handleImageSelect(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX = 480;
+          let w = img.width, h = img.height;
+          if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
+          else if (h >= w && h > MAX) { w *= MAX / h; h = MAX; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingUploadedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('upload-preview-note').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addSingleItem() {
+      const idx = parseInt(document.getElementById('edit-group-select').value, 10);
+      const textInput = document.getElementById('add-item-text');
+      const emojiInput = document.getElementById('add-item-emoji');
+      const text = textInput.value.trim();
+      if (!text) return;
+
+      const media = pendingUploadedDataUrl || emojiInput.value.trim() || '🎯';
+      groups[idx].items.push({ text, media });
+      saveGroups();
+
+      textInput.value = '';
+      emojiInput.value = '';
+      document.getElementById('add-item-file').value = '';
+      pendingUploadedDataUrl = null;
+      document.getElementById('upload-preview-note').classList.add('hidden');
+      renderEditGroup();
+    }
+
+    function saveBulkItems() {
+      const idx = parseInt(document.getElementById('edit-group-select').value, 10);
+      const raw = document.getElementById('bulk-textarea').value.trim();
+      if (!raw) return;
+      raw.split('\n').forEach(line => {
+        if (!line.trim()) return;
+        const parts = line.split('|');
+        const text = parts[0].trim();
+        const media = (parts[1] || '🎯').trim();
+        if (text) groups[idx].items.push({ text, media });
+      });
+      document.getElementById('bulk-textarea').value = '';
+      saveGroups();
+      renderEditGroup();
+    }
+
+    function removeItem(gIdx, iIdx) {
+      groups[gIdx].items.splice(iIdx, 1);
+      saveGroups();
+      renderEditGroup();
+    }
+
+    // ================= VIEWER MODE =================
+    function startViewer() {
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (!code) return alert('Masukkan Kode Room dari HP Operator terlebih dahulu!');
+
+      initAudio();
+      document.getElementById('screen-landing').classList.add('hidden');
+      document.getElementById('screen-viewer').classList.remove('hidden');
+      document.getElementById('vw-room-label').textContent = code;
+
+      peer = new Peer();
+      peer.on('open', () => {
+        const conn = peer.connect(PEER_PREFIX + code);
+        conn.on('open', () => {
+          document.getElementById('vw-conn-status').textContent = '🟢 Terhubung Real-Time dengan Operator';
+        });
+        conn.on('data', (data) => renderViewerState(data));
+        conn.on('close', () => {
+          document.getElementById('vw-conn-status').textContent = '🔴 Koneksi terputus — refresh untuk sambung ulang';
+        });
+      });
+    }
+
+    function renderViewerState(data) {
+      if (data.sfx) playTone(data.sfx);
+
+      document.getElementById('vw-group-badge').textContent = data.groupName;
+      document.getElementById('vw-score').textContent = data.score;
+      document.getElementById('vw-timer').textContent = data.timer;
+      document.getElementById('vw-word-progress').textContent = data.totalWords
+        ? `Kata ${data.wordIndex + 1} dari ${data.totalWords}`
+        : '';
+
+      const standbyBox = document.getElementById('vw-standby-box');
+      const activeBox = document.getElementById('vw-active-box');
+
+      if (data.standby) {
+        standbyBox.classList.remove('hidden');
+        activeBox.classList.add('hidden');
+        document.getElementById('vw-standby-title').textContent = data.groupName;
+      } else {
+        standbyBox.classList.add('hidden');
+        activeBox.classList.remove('hidden');
+
+        // Render Gambar / Emoji
+        const mediaBox = document.getElementById('vw-media-container');
+        if (data.showImage && data.item.media) {
+          mediaBox.classList.remove('hidden');
+          renderMediaElement(
+            mediaBox,
+            data.item.media,
+            'max-h-[45vh] rounded-3xl shadow-2xl border-4 border-slate-800 object-contain pop-in',
+            'text-8xl md:text-[10rem] leading-none pop-in'
+          );
+        } else {
+          mediaBox.classList.add('hidden');
+        }
+
+        // Render Teks Kata (atau tanda tanya jika mode tebak gambar)
+        const textBox = document.getElementById('vw-text-container');
+        const wordText = document.getElementById('vw-word-text');
+        if (data.showText) {
+          textBox.classList.remove('hidden');
+          wordText.textContent = data.item.text;
+          wordText.className = 'text-4xl md:text-6xl font-extrabold tracking-wide text-emerald-300';
+        } else {
+          textBox.classList.remove('hidden');
+          wordText.textContent = '? ? ?';
+          wordText.className = 'text-3xl md:text-5xl font-extrabold tracking-widest text-slate-500';
+        }
+      }
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+  </script>
+</body>
+</html>
