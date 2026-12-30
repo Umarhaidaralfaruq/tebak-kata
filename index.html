@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ice Breaking Kantor - Tebak Gambar & Kata</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -30,7 +30,7 @@
       <!-- Buat Room (Operator) -->
       <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
         <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">Di HP Kamu (Remote)</div>
-        <p class="text-xs text-slate-400">Atur kelompok kata, gambar, timer, dan kontrol layar dari HP.</p>
+        <p class="text-xs text-slate-400">Atur kelompok kata, gambar, custom timer, dan kontrol layar dari HP.</p>
         <button onclick="startOperator()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold rounded-xl transition">
           📱 Buka Mode Operator
         </button>
@@ -56,16 +56,22 @@
 
   <!-- OPERATOR SCREEN -->
   <div id="screen-operator" class="hidden max-w-lg mx-auto p-4 pb-24 space-y-4">
-    <!-- Header Room Status -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-      <div>
-        <div class="text-xs text-slate-400">Kode Room Penonton:</div>
-        <div class="flex items-center gap-2">
-          <span id="op-room-code" class="text-2xl font-extrabold tracking-widest text-indigo-400">-----</span>
-          <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menunggu...</span>
+    <!-- Header Room Status + Tombol Kembali -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <button onclick="backToLanding()" title="Kembali ke Menu Awal"
+          class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition shrink-0">
+          ← Menu
+        </button>
+        <div>
+          <div class="text-xs text-slate-400">Kode Room Penonton:</div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="op-room-code" class="text-2xl font-extrabold tracking-widest text-indigo-400">-----</span>
+            <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menyambungkan...</span>
+          </div>
         </div>
       </div>
-      <button onclick="resetRoomCode()" class="text-xs text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl">
+      <button onclick="resetRoomCode()" class="text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl shrink-0">
         Ganti Kode
       </button>
     </div>
@@ -122,31 +128,55 @@
         </div>
       </div>
 
-      <!-- Skor & Timer & Sound FX -->
-      <div class="grid grid-cols-2 gap-3">
-        <!-- Skor -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-center">
+      <!-- Skor Kelompok -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+        <div>
           <div class="text-xs text-slate-400 font-bold uppercase">Skor Kelompok</div>
           <div id="op-score" class="text-3xl font-extrabold text-emerald-400">0</div>
-          <div class="flex gap-2 justify-center">
-            <button onclick="changeScore(-10)" class="px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">-10</button>
-            <button onclick="changeScore(10)" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+10 Benar!</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="changeScore(-10)" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs font-bold">-10</button>
+          <button onclick="changeScore(10)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold">+10 Benar!</button>
+        </div>
+      </div>
+
+      <!-- Custom Timer Panel -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400 font-bold uppercase">Timer (Detik)</div>
+            <div id="op-timer" class="text-4xl font-extrabold text-amber-400">60</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustTimer(-10)" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">-10s</button>
+            <button onclick="adjustTimer(10)" class="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">+10s</button>
+            <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">
+              ▶️ Mulai
+            </button>
+            <button onclick="resetToDefaultTimer()" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">
+              ↺ Reset
+            </button>
           </div>
         </div>
 
-        <!-- Timer -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-center">
-          <div class="text-xs text-slate-400 font-bold uppercase">Timer (Detik)</div>
-          <div id="op-timer" class="text-3xl font-extrabold text-amber-400">60</div>
-          <div class="flex gap-1.5 justify-center">
-            <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">Mulai</button>
-            <button onclick="resetTimer(60)" class="px-2.5 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">60s</button>
-            <button onclick="resetTimer(30)" class="px-2.5 py-1.5 bg-slate-800 rounded-lg text-xs font-bold">30s</button>
+        <!-- Preset & Custom Input Detik -->
+        <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
+          <button onclick="setCustomTimer(30)" class="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-bold">30s</button>
+          <button onclick="setCustomTimer(60)" class="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-bold">60s</button>
+          <button onclick="setCustomTimer(90)" class="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-bold">90s</button>
+          <button onclick="setCustomTimer(120)" class="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-bold">120s</button>
+
+          <div class="flex items-center gap-1.5 ml-auto">
+            <input id="custom-timer-input" type="number" min="5" max="3600" placeholder="Detik..."
+              class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-center focus:outline-none focus:border-amber-500" />
+            <button onclick="applyCustomTimerInput()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-extrabold">
+              Set
+            </button>
           </div>
         </div>
       </div>
 
-      <!--Daftar Cepat Kata dalam Kelompok -->
+      <!-- Daftar Cepat Kata dalam Kelompok -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
         <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Loncat ke Kata:</div>
         <div id="op-word-list-pills" class="flex flex-wrap gap-2"></div>
@@ -156,9 +186,7 @@
     <!-- TAB 2: KELOLA KELOMPOK & KATA -->
     <div id="op-tab-edit" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm">Tambah Kelompok Baru</h2>
-        </div>
+        <h2 class="font-bold text-sm">Tambah Kelompok Baru</h2>
         <div class="flex gap-2">
           <input id="new-group-name" type="text" placeholder="Contoh: Kelompok 3 - Divisi IT"
             class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
@@ -216,15 +244,15 @@
   <!-- VIEWER SCREEN (TABLET / PROYEKTOR) -->
   <div id="screen-viewer" class="hidden min-h-screen flex flex-col justify-between p-6 md:p-10 bg-gradient-to-br from-slate-950 via-indigo-950/40 to-slate-950">
     <!-- Top Bar -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 flex-wrap">
         <span id="vw-group-badge" class="px-4 py-1.5 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-sm md:text-base">
           Menunggu Operator...
         </span>
         <span id="vw-word-progress" class="text-slate-400 font-semibold text-sm md:text-base"></span>
       </div>
 
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3">
         <div class="bg-slate-900/80 border border-slate-800 px-4 py-2 rounded-2xl text-center">
           <span class="text-xs text-slate-400 uppercase font-bold block">Skor</span>
           <span id="vw-score" class="text-xl md:text-2xl font-extrabold text-emerald-400">0</span>
@@ -235,6 +263,9 @@
         </div>
         <button onclick="toggleFullScreen()" title="Layar Penuh" class="p-3 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-300">
           ⛶
+        </button>
+        <button onclick="backToLanding()" title="Keluar ke Menu Awal" class="px-3.5 py-3 bg-slate-900/80 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-800 rounded-2xl text-slate-400 hover:text-rose-300 text-xs font-bold transition">
+          ✕ Keluar
         </button>
       </div>
     </div>
@@ -259,13 +290,13 @@
 
     <!-- Footer Status -->
     <div class="flex items-center justify-between text-xs text-slate-500">
-      <span id="vw-conn-status">Menghubungkan ke Operator...</span>
+      <span id="vw-conn-status">Menghubungkan ke Server...</span>
       <span>Room: <strong id="vw-room-label" class="text-slate-400">---</strong></span>
     </div>
   </div>
 
   <script>
-    // ================= DEFAULT DATA & STATE =================
+    // ================= DEFAULT DATA & PERSISTENT STATE =================
     const DEFAULT_GROUPS = [
       {
         id: 'g1',
@@ -292,35 +323,76 @@
     ];
 
     let groups = JSON.parse(localStorage.getItem('icebreak_groups')) || DEFAULT_GROUPS;
-    let gameState = {
+
+    const savedGameState = JSON.parse(localStorage.getItem('icebreak_gamestate') || 'null');
+    let gameState = Object.assign({
       groupIndex: 0,
       wordIndex: 0,
-      standby: true,      // Default aman tidak bocor
+      standby: true,
       showImage: true,
-      showText: false,    // Default tebak gambar dulu, teks disembunyikan
+      showText: false,
       timer: 60,
-      timerRunning: false,
-      sfx: null
-    };
+      defaultTimer: 60,
+      timerRunning: false
+    }, savedGameState || {}, { timerRunning: false });
 
-    let peer = null;
-    let connections = [];
+    // Dual WebSocket MQTT Brokers untuk koneksi lintas jaringan (HP Seluler <-> Wi-Fi Kantor)
+    const MQTT_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    const TOPIC_PREFIX = 'icebreak-kantor-2026/room/';
+
+    let mqttClients = [];
+    let localChannel = null;
+    let activeViewers = new Map();
+    let pingInterval = null;
+    let pruneInterval = null;
     let timerInterval = null;
     let pendingUploadedDataUrl = null;
     let audioCtx = null;
+    let msgSeq = 0;
+    let lastAppliedSeq = 0;
+    let lastPlayedSfxId = 0;
 
     function saveGroups() {
       localStorage.setItem('icebreak_groups', JSON.stringify(groups));
     }
 
-    // ================= SOUND EFFECTS (WEB AUDIO) =================
+    function saveGameState() {
+      localStorage.setItem('icebreak_gamestate', JSON.stringify({
+        groupIndex: gameState.groupIndex,
+        wordIndex: gameState.wordIndex,
+        standby: gameState.standby,
+        showImage: gameState.showImage,
+        showText: gameState.showText,
+        timer: gameState.timer,
+        defaultTimer: gameState.defaultTimer
+      }));
+    }
+
+    function saveSession(mode, code) {
+      localStorage.setItem('icebreak_session', JSON.stringify({ mode, code }));
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // ================= SOUND EFFECTS =================
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
+    document.addEventListener('click', initAudio, { once: true });
+    document.addEventListener('touchstart', initAudio, { once: true });
+
     function playTone(type) {
       if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -351,9 +423,40 @@
       }
     }
 
-    // ================= PEERJS NETWORKING =================
-    const PEER_PREFIX = 'kantor-tebak-26-';
+    // ================= CLEANUP & KEMBALI KE MENU AWAL =================
+    function cleanupNetwork() {
+      clearInterval(pingInterval);
+      clearInterval(pruneInterval);
+      mqttClients.forEach(c => {
+        try { c.end(true); } catch (e) {}
+      });
+      mqttClients = [];
+      activeViewers.clear();
+      if (localChannel) {
+        localChannel.close();
+        localChannel = null;
+      }
+    }
 
+    function backToLanding() {
+      clearInterval(timerInterval);
+      gameState.timerRunning = false;
+      const btnTimer = document.getElementById('btn-timer-toggle');
+      if (btnTimer) btnTimer.textContent = '▶️ Mulai';
+
+      cleanupNetwork();
+      saveSession('landing', '');
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      document.getElementById('screen-operator').classList.add('hidden');
+      document.getElementById('screen-viewer').classList.add('hidden');
+      document.getElementById('screen-landing').classList.remove('hidden');
+    }
+
+    // ================= NETWORKING (MQTT OVER WEBSOCKETS) =================
     function generateCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = '';
@@ -361,62 +464,121 @@
       return out;
     }
 
-    function startOperator() {
+    function startOperator(restoredCode) {
       document.getElementById('screen-landing').classList.add('hidden');
+      document.getElementById('screen-viewer').classList.add('hidden');
       document.getElementById('screen-operator').classList.remove('hidden');
 
-      let code = sessionStorage.getItem('icebreak_room_code') || generateCode();
-      sessionStorage.setItem('icebreak_room_code', code);
-      setupOperatorPeer(code);
-      renderOperatorUI();
-      renderEditGroupSelect();
+      let code = restoredCode || localStorage.getItem('icebreak_room_code') || generateCode();
+      localStorage.setItem('icebreak_room_code', code);
+      saveSession('operator', code);
+
+      document.getElementById('custom-timer-input').value = gameState.defaultTimer;
+      setupOperatorNetwork(code);
+      switchOpTab('live');
     }
 
     function resetRoomCode() {
       const newCode = generateCode();
-      sessionStorage.setItem('icebreak_room_code', newCode);
-      if (peer) peer.destroy();
-      connections = [];
-      setupOperatorPeer(newCode);
+      localStorage.setItem('icebreak_room_code', newCode);
+      saveSession('operator', newCode);
+      setupOperatorNetwork(newCode);
     }
 
-    function setupOperatorPeer(code) {
+    function setupOperatorNetwork(code) {
+      cleanupNetwork();
       document.getElementById('op-room-code').textContent = code;
-      updateOpBadge(0);
+      updateOpBadge();
 
-      peer = new Peer(PEER_PREFIX + code);
-      peer.on('error', (err) => {
-        if (err.type === 'unavailable-id') resetRoomCode();
-      });
+      const stateTopic = TOPIC_PREFIX + code + '/state';
+      const pingTopic = TOPIC_PREFIX + code + '/ping';
 
-      peer.on('connection', (conn) => {
-        conn.on('open', () => {
-          connections.push(conn);
-          updateOpBadge(connections.length);
+      // Jalur lokal instan jika dibuka di browser yang sama
+      if ('BroadcastChannel' in window) {
+        localChannel = new BroadcastChannel('icebreak_local_' + code);
+        localChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'ping') {
+            handleViewerPing(ev.data);
+          }
+        };
+      }
+
+      MQTT_BROKERS.forEach((url, idx) => {
+        const client = mqtt.connect(url, {
+          clientId: 'op_' + code + '_' + idx + '_' + Math.random().toString(16).slice(2, 7),
+          clean: true,
+          reconnectPeriod: 2500,
+          connectTimeout: 8000
+        });
+
+        client.on('connect', () => {
+          client.subscribe(pingTopic, { qos: 0 });
+          updateOpBadge();
           sendSyncPayload();
         });
-        conn.on('close', () => {
-          connections = connections.filter(c => c !== conn);
-          updateOpBadge(connections.length);
+
+        client.on('close', () => updateOpBadge());
+        client.on('offline', () => updateOpBadge());
+
+        client.on('message', (topic, message) => {
+          if (topic === pingTopic) {
+            try {
+              const data = JSON.parse(message.toString());
+              handleViewerPing(data);
+            } catch (e) {}
+          }
         });
+
+        mqttClients.push(client);
       });
+
+      // Bersihkan status penonton yang sudah menutup layar (> 14 detik tanpa sinyal)
+      pruneInterval = setInterval(() => {
+        const now = Date.now();
+        let changed = false;
+        activeViewers.forEach((lastSeen, id) => {
+          if (now - lastSeen > 14000) {
+            activeViewers.delete(id);
+            changed = true;
+          }
+        });
+        if (changed) updateOpBadge();
+      }, 4000);
     }
 
-    function updateOpBadge(count) {
+    function handleViewerPing(data) {
+      if (!data || !data.viewerId) return;
+      const isNew = !activeViewers.has(data.viewerId);
+      activeViewers.set(data.viewerId, Date.now());
+      updateOpBadge();
+      if (isNew || data.needSync) {
+        sendSyncPayload();
+      }
+    }
+
+    function updateOpBadge() {
       const badge = document.getElementById('op-conn-badge');
-      if (count > 0) {
-        badge.textContent = count + ' Layar Terhubung';
+      const anyServerConnected = mqttClients.some(c => c.connected);
+      const viewerCount = activeViewers.size;
+
+      if (viewerCount > 0) {
+        badge.textContent = '🟢 ' + viewerCount + ' Layar Terhubung';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold';
+      } else if (anyServerConnected) {
+        badge.textContent = 'Room Aktif (Menunggu Penonton)';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold';
       } else {
-        badge.textContent = 'Menunggu Penonton...';
+        badge.textContent = 'Menyambungkan Server...';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold';
       }
     }
 
-    function sendSyncPayload(sfx = null) {
+    function buildPayload(sfx = null) {
       const activeGroup = groups[gameState.groupIndex] || { name: '-', score: 0, items: [] };
       const activeItem = activeGroup.items[gameState.wordIndex] || { text: 'Belum ada kata', media: '📝' };
-      const payload = {
+      const seq = Date.now() * 100 + (msgSeq++ % 100);
+      return {
+        seq: seq,
         groupName: activeGroup.name,
         score: activeGroup.score || 0,
         wordIndex: gameState.wordIndex,
@@ -426,9 +588,29 @@
         showImage: gameState.showImage,
         showText: gameState.showText,
         timer: gameState.timer,
-        sfx: sfx
+        sfx: sfx,
+        sfxId: sfx ? seq : 0
       };
-      connections.forEach(c => { if (c.open) c.send(payload); });
+    }
+
+    function sendSyncPayload(sfx = null) {
+      saveGameState();
+      const code = localStorage.getItem('icebreak_room_code');
+      if (!code) return;
+
+      const payload = buildPayload(sfx);
+      const jsonStr = JSON.stringify(payload);
+      const stateTopic = TOPIC_PREFIX + code + '/state';
+
+      if (localChannel) {
+        localChannel.postMessage({ type: 'state', payload });
+      }
+
+      mqttClients.forEach(c => {
+        if (c.connected) {
+          c.publish(stateTopic, jsonStr, { qos: 0, retain: true });
+        }
+      });
     }
 
     // ================= OPERATOR CONTROLS =================
@@ -450,7 +632,7 @@
       if (gameState.groupIndex >= groups.length) gameState.groupIndex = 0;
       const select = document.getElementById('op-group-select');
       select.innerHTML = groups.map((g, idx) =>
-        `<option value="${idx}" ${idx === gameState.groupIndex ? 'selected' : ''}>${g.name} (${g.items.length} kata)</option>`
+        `<option value="${idx}" ${idx === gameState.groupIndex ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length} kata)</option>`
       ).join('');
 
       const grp = groups[gameState.groupIndex];
@@ -462,7 +644,6 @@
       document.getElementById('op-preview-text').textContent = item.text;
       renderMediaElement(document.getElementById('op-preview-media'), item.media, 'max-h-36 rounded-xl object-contain', 'text-5xl');
 
-      // Standby button state
       const btnStandby = document.getElementById('btn-standby');
       if (gameState.standby) {
         btnStandby.textContent = '▶️ Tampilkan ke Penonton';
@@ -472,7 +653,6 @@
         btnStandby.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950';
       }
 
-      // Visibility toggles
       const btnImg = document.getElementById('btn-toggle-img');
       btnImg.textContent = `🖼️ Gambar: ${gameState.showImage ? 'ON' : 'OFF'}`;
       btnImg.className = `py-2.5 px-3 rounded-xl font-bold text-xs border transition ${gameState.showImage ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
@@ -484,10 +664,9 @@
       document.getElementById('op-score').textContent = grp.score || 0;
       document.getElementById('op-timer').textContent = gameState.timer;
 
-      // Pills loncat kata
       document.getElementById('op-word-list-pills').innerHTML = grp.items.map((it, idx) =>
         `<button onclick="jumpToWord(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${idx === gameState.wordIndex ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'}">
-          ${idx + 1}. ${it.text}
+          ${idx + 1}. ${escapeHtml(it.text)}
         </button>`
       ).join('');
     }
@@ -511,7 +690,7 @@
     function selectGroup(index) {
       gameState.groupIndex = parseInt(index, 10);
       gameState.wordIndex = 0;
-      gameState.standby = true; // Otomatis standby saat ganti kelompok agar kata pertama tidak bocor
+      gameState.standby = true;
       renderOperatorUI();
       sendSyncPayload();
     }
@@ -533,7 +712,6 @@
       if (!grp || !grp.items.length) return;
       if (gameState.wordIndex < grp.items.length - 1) {
         gameState.wordIndex++;
-        // Kalau sedang mode tebak gambar, otomatis sembunyikan teks jawaban saat pindah kata berikutnya
         if (gameState.showImage) gameState.showText = false;
         renderOperatorUI();
         sendSyncPayload('next');
@@ -564,15 +742,21 @@
       sendSyncPayload(delta > 0 ? 'correct' : null);
     }
 
+    // ================= CUSTOM TIMER CONTROLS =================
     function toggleTimer() {
       const btn = document.getElementById('btn-timer-toggle');
       if (gameState.timerRunning) {
         clearInterval(timerInterval);
         gameState.timerRunning = false;
-        btn.textContent = 'Mulai';
+        btn.textContent = '▶️ Mulai';
+        saveGameState();
       } else {
+        if (gameState.timer <= 0) {
+          gameState.timer = gameState.defaultTimer || 60;
+          document.getElementById('op-timer').textContent = gameState.timer;
+        }
         gameState.timerRunning = true;
-        btn.textContent = 'Pause';
+        btn.textContent = '⏸️ Pause';
         timerInterval = setInterval(() => {
           if (gameState.timer > 0) {
             gameState.timer--;
@@ -581,25 +765,45 @@
           } else {
             clearInterval(timerInterval);
             gameState.timerRunning = false;
-            btn.textContent = 'Mulai';
+            btn.textContent = '▶️ Mulai';
           }
         }, 1000);
       }
     }
 
-    function resetTimer(sec) {
+    function setCustomTimer(sec) {
+      const parsed = Math.max(1, Math.min(3600, parseInt(sec, 10) || 60));
       clearInterval(timerInterval);
       gameState.timerRunning = false;
-      gameState.timer = sec;
-      document.getElementById('btn-timer-toggle').textContent = 'Mulai';
-      document.getElementById('op-timer').textContent = sec;
+      gameState.defaultTimer = parsed;
+      gameState.timer = parsed;
+
+      document.getElementById('btn-timer-toggle').textContent = '▶️ Mulai';
+      document.getElementById('op-timer').textContent = parsed;
+      document.getElementById('custom-timer-input').value = parsed;
+      sendSyncPayload();
+    }
+
+    function applyCustomTimerInput() {
+      const val = parseInt(document.getElementById('custom-timer-input').value, 10);
+      if (!val || val <= 0) return alert('Masukkan durasi detik yang valid (contoh: 45 atau 90).');
+      setCustomTimer(val);
+    }
+
+    function resetToDefaultTimer() {
+      setCustomTimer(gameState.defaultTimer || 60);
+    }
+
+    function adjustTimer(delta) {
+      gameState.timer = Math.max(0, gameState.timer + delta);
+      document.getElementById('op-timer').textContent = gameState.timer;
       sendSyncPayload();
     }
 
     // ================= EDITOR KELOMPOK & UPLOAD GAMBAR =================
     function renderEditGroupSelect() {
       const sel = document.getElementById('edit-group-select');
-      sel.innerHTML = groups.map((g, idx) => `<option value="${idx}">${g.name}</option>`).join('');
+      sel.innerHTML = groups.map((g, idx) => `<option value="${idx}">${escapeHtml(g.name)}</option>`).join('');
       sel.value = gameState.groupIndex;
       renderEditGroup();
     }
@@ -614,8 +818,8 @@
         <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
           <div class="flex items-center gap-3 overflow-hidden">
             <span class="text-xs font-bold text-slate-500">${i + 1}.</span>
-            <span class="text-lg">${it.media && it.media.startsWith('data:image') ? '🖼️' : (it.media || '📝')}</span>
-            <span class="text-sm font-semibold truncate">${it.text}</span>
+            <span class="text-lg">${it.media && it.media.startsWith('data:image') ? '🖼️' : escapeHtml(it.media || '📝')}</span>
+            <span class="text-sm font-semibold truncate">${escapeHtml(it.text)}</span>
           </div>
           <button onclick="removeItem(${idx}, ${i})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1">✕</button>
         </div>
@@ -630,6 +834,7 @@
       input.value = '';
       saveGroups();
       gameState.groupIndex = groups.length - 1;
+      saveGameState();
       renderEditGroupSelect();
     }
 
@@ -639,10 +844,10 @@
       groups.splice(idx, 1);
       gameState.groupIndex = 0;
       saveGroups();
+      saveGameState();
       renderEditGroupSelect();
     }
 
-    // Kompres gambar dari HP agar ringan dikirim real-time lewat PeerJS
     function handleImageSelect(input) {
       const file = input.files[0];
       if (!file) return;
@@ -651,13 +856,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const MAX = 480;
+          const MAX = 420;
           let w = img.width, h = img.height;
           if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
           else if (h >= w && h > MAX) { w *= MAX / h; h = MAX; }
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          pendingUploadedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          pendingUploadedDataUrl = canvas.toDataURL('image/jpeg', 0.68);
           document.getElementById('upload-preview-note').classList.remove('hidden');
         };
         img.src = e.target.result;
@@ -707,30 +912,115 @@
     }
 
     // ================= VIEWER MODE =================
-    function startViewer() {
-      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+    function getViewerId() {
+      let id = sessionStorage.getItem('icebreak_viewer_id');
+      if (!id) {
+        id = 'vw_' + Math.random().toString(16).slice(2, 10);
+        sessionStorage.setItem('icebreak_viewer_id', id);
+      }
+      return id;
+    }
+
+    function startViewer(restoredCode) {
+      const inputEl = document.getElementById('input-room-code');
+      const code = (restoredCode || inputEl.value || '').trim().toUpperCase();
       if (!code) return alert('Masukkan Kode Room dari HP Operator terlebih dahulu!');
 
       initAudio();
+      cleanupNetwork();
+      lastAppliedSeq = 0;
+
+      saveSession('viewer', code);
+      inputEl.value = code;
+
       document.getElementById('screen-landing').classList.add('hidden');
+      document.getElementById('screen-operator').classList.add('hidden');
       document.getElementById('screen-viewer').classList.remove('hidden');
       document.getElementById('vw-room-label').textContent = code;
+      document.getElementById('vw-conn-status').textContent = '🔄 Menghubungkan ke Room ' + code + '...';
 
-      peer = new Peer();
-      peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + code);
-        conn.on('open', () => {
-          document.getElementById('vw-conn-status').textContent = '🟢 Terhubung Real-Time dengan Operator';
+      const stateTopic = TOPIC_PREFIX + code + '/state';
+      const pingTopic = TOPIC_PREFIX + code + '/ping';
+      const viewerId = getViewerId();
+
+      function sendPing(needSync = false) {
+        const msg = JSON.stringify({ viewerId, needSync });
+        if (localChannel) {
+          localChannel.postMessage({ type: 'ping', viewerId, needSync });
+        }
+        mqttClients.forEach(c => {
+          if (c.connected) c.publish(pingTopic, msg, { qos: 0 });
         });
-        conn.on('data', (data) => renderViewerState(data));
-        conn.on('close', () => {
-          document.getElementById('vw-conn-status').textContent = '🔴 Koneksi terputus — refresh untuk sambung ulang';
+      }
+
+      if ('BroadcastChannel' in window) {
+        localChannel = new BroadcastChannel('icebreak_local_' + code);
+        localChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'state') {
+            handleIncomingViewerState(ev.data.payload);
+          }
+        };
+        sendPing(true);
+      }
+
+      MQTT_BROKERS.forEach((url, idx) => {
+        const client = mqtt.connect(url, {
+          clientId: viewerId + '_' + idx + '_' + Math.random().toString(16).slice(2, 6),
+          clean: true,
+          reconnectPeriod: 2500,
+          connectTimeout: 8000
         });
+
+        client.on('connect', () => {
+          client.subscribe(stateTopic, { qos: 0 });
+          updateViewerStatusText();
+          sendPing(lastAppliedSeq === 0);
+        });
+
+        client.on('close', () => updateViewerStatusText());
+        client.on('offline', () => updateViewerStatusText());
+
+        client.on('message', (topic, message) => {
+          if (topic === stateTopic) {
+            try {
+              const data = JSON.parse(message.toString());
+              handleIncomingViewerState(data);
+            } catch (e) {}
+          }
+        });
+
+        mqttClients.push(client);
       });
+
+      pingInterval = setInterval(() => sendPing(lastAppliedSeq === 0), 5000);
+    }
+
+    function updateViewerStatusText() {
+      const statusEl = document.getElementById('vw-conn-status');
+      const connected = mqttClients.some(c => c.connected);
+      if (lastAppliedSeq > 0 && connected) {
+        statusEl.textContent = '🟢 Terhubung Real-Time dengan Operator';
+      } else if (connected) {
+        statusEl.textContent = '🟡 Tersambung ke Server — menunggu sinyal Operator (cek Kode Room)';
+      } else {
+        statusEl.textContent = '🔄 Menyambungkan ulang ke Server...';
+      }
+    }
+
+    function handleIncomingViewerState(data) {
+      if (!data) return;
+      if (data.seq && data.seq <= lastAppliedSeq) return;
+      if (data.seq) lastAppliedSeq = data.seq;
+
+      document.getElementById('vw-conn-status').textContent = '🟢 Terhubung Real-Time dengan Operator';
+      renderViewerState(data);
     }
 
     function renderViewerState(data) {
-      if (data.sfx) playTone(data.sfx);
+      if (data.sfx && data.sfxId && data.sfxId !== lastPlayedSfxId) {
+        lastPlayedSfxId = data.sfxId;
+        playTone(data.sfx);
+      }
 
       document.getElementById('vw-group-badge').textContent = data.groupName;
       document.getElementById('vw-score').textContent = data.score;
@@ -750,7 +1040,6 @@
         standbyBox.classList.add('hidden');
         activeBox.classList.remove('hidden');
 
-        // Render Gambar / Emoji
         const mediaBox = document.getElementById('vw-media-container');
         if (data.showImage && data.item.media) {
           mediaBox.classList.remove('hidden');
@@ -764,15 +1053,13 @@
           mediaBox.classList.add('hidden');
         }
 
-        // Render Teks Kata (atau tanda tanya jika mode tebak gambar)
         const textBox = document.getElementById('vw-text-container');
         const wordText = document.getElementById('vw-word-text');
+        textBox.classList.remove('hidden');
         if (data.showText) {
-          textBox.classList.remove('hidden');
           wordText.textContent = data.item.text;
           wordText.className = 'text-4xl md:text-6xl font-extrabold tracking-wide text-emerald-300';
         } else {
-          textBox.classList.remove('hidden');
           wordText.textContent = '? ? ?';
           wordText.className = 'text-3xl md:text-5xl font-extrabold tracking-widest text-slate-500';
         }
@@ -783,6 +1070,18 @@
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
       else document.exitFullscreen();
     }
+
+    // ================= AUTO-RESTORE SAAT CHROME REFRESH =================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const session = JSON.parse(localStorage.getItem('icebreak_session') || 'null');
+        if (session && session.mode === 'operator') {
+          startOperator(session.code);
+        } else if (session && session.mode === 'viewer' && session.code) {
+          startViewer(session.code);
+        }
+      } catch (e) {}
+    });
   </script>
 </body>
 </html>
