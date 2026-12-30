@@ -19,7 +19,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
 
   <!-- LANDING SCREEN -->
-  <div id="screen-landing" class="min-h-screen flex items-center justify-center p-4">
+  <div id="screen-landing" class="min-h-screen flex items-center justify-center p-4 py-8">
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
       <div class="text-center space-y-2">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 text-3xl mb-1">🎯</div>
@@ -27,13 +27,30 @@
         <p class="text-sm text-slate-400">Tools Ice Breaking Kantor (2 Device Real-Time)</p>
       </div>
 
-      <!-- Buat Room (Operator) -->
+      <!-- Mode Operator: Buat / Buka Room Tertentu -->
       <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
-        <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">Di HP Kamu (Remote)</div>
-        <p class="text-xs text-slate-400">Atur kelompok kata, gambar, custom timer, dan kontrol layar dari HP.</p>
-        <button onclick="startOperator()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold rounded-xl transition">
-          📱 Buka Mode Operator
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">📱 Mode Operator (HP / Persiapan Room)</div>
+        <p class="text-xs text-slate-400">Ketik kode room bebas untuk buat baru atau membuka room yang sudah disiapkan sebelumnya.</p>
+
+        <div class="flex gap-2">
+          <input id="input-op-room-code" type="text" maxlength="12" placeholder="KODE (Misal: ACARA1)"
+            class="flex-1 uppercase tracking-wider font-extrabold text-sm bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-3 focus:outline-none focus:border-indigo-500" />
+          <button onclick="openOperatorFromInput()" class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition shrink-0">
+            Buka Room
+          </button>
+        </div>
+
+        <button onclick="createRandomOperatorRoom()" class="w-full py-2 px-3 bg-slate-900 hover:bg-slate-950 border border-slate-700/80 text-slate-300 text-xs font-bold rounded-xl transition">
+          🎲 Buat Room Baru dengan Kode Acak
         </button>
+
+        <!-- Daftar Room Tersimpan di Browser Ini -->
+        <div id="saved-rooms-box" class="hidden pt-2 border-t border-slate-700/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">📂 Room Tersimpan di Perangkat Ini:</span>
+          </div>
+          <div id="saved-rooms-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
       </div>
 
       <div class="relative flex py-1 items-center">
@@ -44,11 +61,11 @@
 
       <!-- Gabung Room (Penonton) -->
       <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
-        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Di Tablet / Proyektor</div>
-        <input id="input-room-code" type="text" maxlength="6" placeholder="MASUKKAN KODE ROOM"
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">🖥️ Mode Penonton (Tablet / Proyektor)</div>
+        <input id="input-room-code" type="text" maxlength="12" placeholder="MASUKKAN KODE ROOM"
           class="w-full text-center uppercase tracking-widest font-extrabold text-lg bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-4 focus:outline-none focus:border-emerald-500" />
         <button onclick="startViewer()" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold rounded-xl transition">
-          🖥️ Masuk Mode Penonton
+          Masuk Mode Penonton
         </button>
       </div>
     </div>
@@ -59,20 +76,21 @@
     <!-- Header Room Status + Tombol Kembali -->
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <button onclick="backToLanding()" title="Kembali ke Menu Awal"
+        <button onclick="backToLanding()" title="Kembali ke Daftar Room"
           class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition shrink-0">
-          ← Menu
+          ← Room
         </button>
         <div>
-          <div class="text-xs text-slate-400">Kode Room Penonton:</div>
+          <div class="text-[11px] text-slate-400">Room Aktif (Tersimpan Otomatis):</div>
           <div class="flex items-center gap-2 flex-wrap">
-            <span id="op-room-code" class="text-2xl font-extrabold tracking-widest text-indigo-400">-----</span>
+            <span id="op-room-code" class="text-xl font-extrabold tracking-widest text-indigo-400">-----</span>
             <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menyambungkan...</span>
           </div>
         </div>
       </div>
-      <button onclick="resetRoomCode()" class="text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl shrink-0">
-        Ganti Kode
+      <button onclick="cloneRoomToNewCode()" title="Salin semua kata di room ini ke kode baru"
+        class="text-[11px] text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl shrink-0 font-semibold">
+        Salin Kode
       </button>
     </div>
 
@@ -131,7 +149,10 @@
       <!-- Skor Kelompok -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
         <div>
-          <div class="text-xs text-slate-400 font-bold uppercase">Skor Kelompok</div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 font-bold uppercase">Skor Kelompok</span>
+            <button onclick="resetAllScores()" class="text-[10px] text-slate-400 hover:text-white underline">Reset Skor</button>
+          </div>
           <div id="op-score" class="text-3xl font-extrabold text-emerald-400">0</div>
         </div>
         <div class="flex gap-2">
@@ -185,6 +206,30 @@
 
     <!-- TAB 2: KELOLA KELOMPOK & KATA -->
     <div id="op-tab-edit" class="hidden space-y-4">
+      <!-- Backup & Pindah Device (Laptop <-> HP) -->
+      <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-indigo-300">💾 Backup & Pindah Perangkat (Laptop ↔ HP)</h2>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Kata-kata di room <strong id="backup-room-label" class="text-white">---</strong> otomatis tersimpan di browser ini. Jika kamu menyiapkan kata di Laptop dan ingin memakainya di HP saat hari-H, simpan file backup atau pancarkan langsung ke HP yang membuka Kode Room sama.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportRoomJson()" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">
+            ⬇️ Simpan File (.json)
+          </button>
+          <label class="py-2 px-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200 text-center cursor-pointer">
+            ⬆️ Muat File (.json)
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importRoomJson(this)" />
+          </label>
+        </div>
+        <button onclick="beamRoomDataToOtherOperator()" class="w-full py-2 px-3 bg-indigo-600/80 hover:bg-indigo-600 rounded-xl text-xs font-bold text-white">
+          📡 Pancarkan Daftar Kata ke HP Lain di Room Ini
+        </button>
+        <div id="sync-status-note" class="hidden text-xs text-emerald-400 font-semibold text-center"></div>
+      </div>
+
+      <!-- Tambah Kelompok -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <h2 class="font-bold text-sm">Tambah Kelompok Baru</h2>
         <div class="flex gap-2">
@@ -200,6 +245,9 @@
           <select id="edit-group-select" onchange="renderEditGroup()"
             class="flex-1 bg-slate-950 border border-slate-700 rounded-xl p-2.5 font-bold text-sm">
           </select>
+          <button onclick="renameCurrentGroup()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2.5 rounded-xl text-xs font-bold">
+            Ubah Nama
+          </button>
           <button onclick="deleteCurrentGroup()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-2.5 rounded-xl text-xs font-bold">
             Hapus
           </button>
@@ -214,7 +262,7 @@
             <input id="add-item-emoji" type="text" placeholder="Emoji / URL Gambar"
               class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
             <label class="flex items-center justify-center bg-slate-800 hover:bg-slate-700 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer text-center">
-              <span>📷 Upload Foto HP</span>
+              <span>📷 Upload Foto</span>
               <input id="add-item-file" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(this)" />
             </label>
           </div>
@@ -296,47 +344,55 @@
   </div>
 
   <script>
-    // ================= DEFAULT DATA & PERSISTENT STATE =================
-    const DEFAULT_GROUPS = [
-      {
-        id: 'g1',
-        name: 'Kelompok 1 - Kehidupan Kantor',
-        score: 0,
-        items: [
-          { text: 'Rapat Senin Pagi', media: '👨‍💼📊☕' },
-          { text: 'Gajian Turun', media: '💸🥳🛒' },
-          { text: 'Printer Macet', media: '🖨️📄😡' },
-          { text: 'Lembur Akhir Bulan', media: '💻🌙🍜' }
-        ]
-      },
-      {
-        id: 'g2',
-        name: 'Kelompok 2 - Kuliner Istirahat',
-        score: 0,
-        items: [
-          { text: 'Ayam Geprek Pedas', media: '🍗🌶️🔥' },
-          { text: 'Es Kopi Susu', media: '🧊☕🥛' },
-          { text: 'Mie Instan Tanggal Tua', media: '🍜🥚👛' },
-          { text: 'Gorengan Hangat', media: '🍤🍌🫖' }
-        ]
-      }
-    ];
+    // ================= TEMPLATE DEFAULT UNTUK ROOM BARU =================
+    function createDefaultGroups() {
+      return [
+        {
+          id: 'g1',
+          name: 'Kelompok 1 - Kehidupan Kantor',
+          score: 0,
+          items: [
+            { text: 'Rapat Senin Pagi', media: '👨‍💼📊☕' },
+            { text: 'Gajian Turun', media: '💸🥳🛒' },
+            { text: 'Printer Macet', media: '🖨️📄😡' },
+            { text: 'Lembur Akhir Bulan', media: '💻🌙🍜' }
+          ]
+        },
+        {
+          id: 'g2',
+          name: 'Kelompok 2 - Kuliner Istirahat',
+          score: 0,
+          items: [
+            { text: 'Ayam Geprek Pedas', media: '🍗🌶️🔥' },
+            { text: 'Es Kopi Susu', media: '🧊☕🥛' },
+            { text: 'Mie Instan Tanggal Tua', media: '🍜🥚👛' },
+            { text: 'Gorengan Hangat', media: '🍤🍌🫖' }
+          ]
+        }
+      ];
+    }
 
-    let groups = JSON.parse(localStorage.getItem('icebreak_groups')) || DEFAULT_GROUPS;
+    function createDefaultGameState() {
+      return {
+        groupIndex: 0,
+        wordIndex: 0,
+        standby: true,
+        showImage: true,
+        showText: false,
+        timer: 60,
+        defaultTimer: 60,
+        timerRunning: false
+      };
+    }
 
-    const savedGameState = JSON.parse(localStorage.getItem('icebreak_gamestate') || 'null');
-    let gameState = Object.assign({
-      groupIndex: 0,
-      wordIndex: 0,
-      standby: true,
-      showImage: true,
-      showText: false,
-      timer: 60,
-      defaultTimer: 60,
-      timerRunning: false
-    }, savedGameState || {}, { timerRunning: false });
+    // ================= PER-ROOM STORAGE SYSTEM =================
+    const ROOM_INDEX_KEY = 'icebreak_rooms_index_v2';
+    const ROOM_DATA_PREFIX = 'icebreak_room_data_';
 
-    // Dual WebSocket MQTT Brokers untuk koneksi lintas jaringan (HP Seluler <-> Wi-Fi Kantor)
+    let currentRoomCode = '';
+    let groups = createDefaultGroups();
+    let gameState = createDefaultGameState();
+
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt'
@@ -354,21 +410,117 @@
     let msgSeq = 0;
     let lastAppliedSeq = 0;
     let lastPlayedSfxId = 0;
+    const operatorInstanceId = 'opinst_' + Math.random().toString(16).slice(2, 9);
 
-    function saveGroups() {
-      localStorage.setItem('icebreak_groups', JSON.stringify(groups));
+    function sanitizeRoomCode(raw) {
+      return String(raw || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
     }
 
-    function saveGameState() {
-      localStorage.setItem('icebreak_gamestate', JSON.stringify({
-        groupIndex: gameState.groupIndex,
-        wordIndex: gameState.wordIndex,
-        standby: gameState.standby,
-        showImage: gameState.showImage,
-        showText: gameState.showText,
-        timer: gameState.timer,
-        defaultTimer: gameState.defaultTimer
-      }));
+    function getSavedRoomsIndex() {
+      try {
+        return JSON.parse(localStorage.getItem(ROOM_INDEX_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRoomData() {
+      if (!currentRoomCode) return;
+      const record = {
+        code: currentRoomCode,
+        updatedAt: Date.now(),
+        groups: groups,
+        gameState: {
+          groupIndex: gameState.groupIndex,
+          wordIndex: gameState.wordIndex,
+          standby: gameState.standby,
+          showImage: gameState.showImage,
+          showText: gameState.showText,
+          timer: gameState.timer,
+          defaultTimer: gameState.defaultTimer
+        }
+      };
+      localStorage.setItem(ROOM_DATA_PREFIX + currentRoomCode, JSON.stringify(record));
+
+      // Update daftar index room
+      let idxList = getSavedRoomsIndex().filter(r => r.code !== currentRoomCode);
+      const totalWords = groups.reduce((acc, g) => acc + (g.items ? g.items.length : 0), 0);
+      idxList.unshift({
+        code: currentRoomCode,
+        groupCount: groups.length,
+        wordCount: totalWords,
+        updatedAt: Date.now()
+      });
+      localStorage.setItem(ROOM_INDEX_KEY, JSON.stringify(idxList));
+    }
+
+    function loadRoomData(code) {
+      const raw = localStorage.getItem(ROOM_DATA_PREFIX + code);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          groups = Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : createDefaultGroups();
+          gameState = Object.assign(createDefaultGameState(), parsed.gameState || {}, { timerRunning: false });
+          return true;
+        } catch (e) {}
+      }
+      groups = createDefaultGroups();
+      gameState = createDefaultGameState();
+      return false;
+    }
+
+    function deleteSavedRoom(code, event) {
+      if (event) event.stopPropagation();
+      if (!confirm(`Hapus Room "${code}" beserta semua daftar katanya dari perangkat ini?`)) return;
+      localStorage.removeItem(ROOM_DATA_PREFIX + code);
+      const idxList = getSavedRoomsIndex().filter(r => r.code !== code);
+      localStorage.setItem(ROOM_INDEX_KEY, JSON.stringify(idxList));
+      renderSavedRoomsList();
+    }
+
+    // Migrasi data versi lama (jika sudah sempat mengetik kata di versi sebelumnya)
+    function migrateLegacyDataIfNeeded() {
+      const existingIdx = getSavedRoomsIndex();
+      const legacyGroups = localStorage.getItem('icebreak_groups');
+      if (existingIdx.length === 0 && legacyGroups) {
+        try {
+          const parsedGroups = JSON.parse(legacyGroups);
+          const legacyCode = sanitizeRoomCode(localStorage.getItem('icebreak_room_code')) || 'ROOM1';
+          const legacyState = JSON.parse(localStorage.getItem('icebreak_gamestate') || '{}');
+          currentRoomCode = legacyCode;
+          groups = parsedGroups;
+          gameState = Object.assign(createDefaultGameState(), legacyState, { timerRunning: false });
+          saveRoomData();
+          currentRoomCode = '';
+        } catch (e) {}
+      }
+    }
+
+    function renderSavedRoomsList() {
+      const box = document.getElementById('saved-rooms-box');
+      const listEl = document.getElementById('saved-rooms-list');
+      const rooms = getSavedRoomsIndex();
+
+      if (!rooms.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      listEl.innerHTML = rooms.map(r => `
+        <div onclick="startOperator('${escapeHtml(r.code)}')"
+          class="flex items-center justify-between bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-xl px-3 py-2 cursor-pointer transition">
+          <div>
+            <div class="font-extrabold text-sm tracking-wider text-indigo-400">${escapeHtml(r.code)}</div>
+            <div class="text-[11px] text-slate-400">${r.groupCount} kelompok • ${r.wordCount} kata</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg">Buka →</span>
+            <button onclick="deleteSavedRoom('${escapeHtml(r.code)}', event)" title="Hapus Room"
+              class="text-xs text-rose-400 hover:text-rose-300 px-1.5 py-1">✕</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function saveSession(mode, code) {
@@ -444,6 +596,7 @@
       const btnTimer = document.getElementById('btn-timer-toggle');
       if (btnTimer) btnTimer.textContent = '▶️ Mulai';
 
+      if (currentRoomCode) saveRoomData();
       cleanupNetwork();
       saveSession('landing', '');
 
@@ -454,9 +607,10 @@
       document.getElementById('screen-operator').classList.add('hidden');
       document.getElementById('screen-viewer').classList.add('hidden');
       document.getElementById('screen-landing').classList.remove('hidden');
+      renderSavedRoomsList();
     }
 
-    // ================= NETWORKING (MQTT OVER WEBSOCKETS) =================
+    // ================= MEMBUKA / MEMBUAT ROOM OPERATOR =================
     function generateCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = '';
@@ -464,41 +618,78 @@
       return out;
     }
 
-    function startOperator(restoredCode) {
+    function openOperatorFromInput() {
+      const input = document.getElementById('input-op-room-code');
+      const code = sanitizeRoomCode(input.value);
+      if (!code) {
+        return alert('Ketik kode/nama room terlebih dahulu (contoh: ACARA1), atau klik tombol Kode Acak di bawahnya.');
+      }
+      input.value = '';
+      startOperator(code);
+    }
+
+    function createRandomOperatorRoom() {
+      let code = generateCode();
+      while (localStorage.getItem(ROOM_DATA_PREFIX + code)) {
+        code = generateCode();
+      }
+      startOperator(code);
+    }
+
+    function startOperator(roomCode) {
+      const code = sanitizeRoomCode(roomCode) || generateCode();
+      currentRoomCode = code;
+
+      loadRoomData(code);
+      saveRoomData();
+      saveSession('operator', code);
+
       document.getElementById('screen-landing').classList.add('hidden');
       document.getElementById('screen-viewer').classList.add('hidden');
       document.getElementById('screen-operator').classList.remove('hidden');
 
-      let code = restoredCode || localStorage.getItem('icebreak_room_code') || generateCode();
-      localStorage.setItem('icebreak_room_code', code);
-      saveSession('operator', code);
-
       document.getElementById('custom-timer-input').value = gameState.defaultTimer;
+      document.getElementById('backup-room-label').textContent = code;
+
       setupOperatorNetwork(code);
       switchOpTab('live');
     }
 
-    function resetRoomCode() {
-      const newCode = generateCode();
-      localStorage.setItem('icebreak_room_code', newCode);
+    // Menyalin seluruh kata di room saat ini ke kode baru tanpa mereset kata
+    function cloneRoomToNewCode() {
+      const suggested = generateCode();
+      const rawNew = prompt(
+        `Salin semua kelompok & kata dari room "${currentRoomCode}" ke Kode Room baru.\nMasukkan Kode Room baru:`,
+        suggested
+      );
+      if (rawNew === null) return;
+      const newCode = sanitizeRoomCode(rawNew);
+      if (!newCode) return alert('Kode Room tidak valid.');
+
+      currentRoomCode = newCode;
+      saveRoomData();
       saveSession('operator', newCode);
+      document.getElementById('backup-room-label').textContent = newCode;
       setupOperatorNetwork(newCode);
+      renderOperatorUI();
     }
 
+    // ================= NETWORKING (MQTT OVER WEBSOCKETS) =================
     function setupOperatorNetwork(code) {
       cleanupNetwork();
       document.getElementById('op-room-code').textContent = code;
       updateOpBadge();
 
-      const stateTopic = TOPIC_PREFIX + code + '/state';
       const pingTopic = TOPIC_PREFIX + code + '/ping';
+      const syncTopic = TOPIC_PREFIX + code + '/fullsync';
 
-      // Jalur lokal instan jika dibuka di browser yang sama
       if ('BroadcastChannel' in window) {
         localChannel = new BroadcastChannel('icebreak_local_' + code);
         localChannel.onmessage = (ev) => {
           if (ev.data && ev.data.type === 'ping') {
             handleViewerPing(ev.data);
+          } else if (ev.data && ev.data.type === 'fullsync') {
+            handleIncomingFullSync(ev.data.payload);
           }
         };
       }
@@ -512,7 +703,7 @@
         });
 
         client.on('connect', () => {
-          client.subscribe(pingTopic, { qos: 0 });
+          client.subscribe([pingTopic, syncTopic], { qos: 0 });
           updateOpBadge();
           sendSyncPayload();
         });
@@ -521,18 +712,19 @@
         client.on('offline', () => updateOpBadge());
 
         client.on('message', (topic, message) => {
-          if (topic === pingTopic) {
-            try {
-              const data = JSON.parse(message.toString());
+          try {
+            const data = JSON.parse(message.toString());
+            if (topic === pingTopic) {
               handleViewerPing(data);
-            } catch (e) {}
-          }
+            } else if (topic === syncTopic) {
+              handleIncomingFullSync(data);
+            }
+          } catch (e) {}
         });
 
         mqttClients.push(client);
       });
 
-      // Bersihkan status penonton yang sudah menutup layar (> 14 detik tanpa sinyal)
       pruneInterval = setInterval(() => {
         const now = Date.now();
         let changed = false;
@@ -565,10 +757,10 @@
         badge.textContent = '🟢 ' + viewerCount + ' Layar Terhubung';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold';
       } else if (anyServerConnected) {
-        badge.textContent = 'Room Aktif (Menunggu Penonton)';
+        badge.textContent = 'Room Aktif';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold';
       } else {
-        badge.textContent = 'Menyambungkan Server...';
+        badge.textContent = 'Menyambungkan...';
         badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold';
       }
     }
@@ -594,13 +786,12 @@
     }
 
     function sendSyncPayload(sfx = null) {
-      saveGameState();
-      const code = localStorage.getItem('icebreak_room_code');
-      if (!code) return;
+      saveRoomData();
+      if (!currentRoomCode) return;
 
       const payload = buildPayload(sfx);
       const jsonStr = JSON.stringify(payload);
-      const stateTopic = TOPIC_PREFIX + code + '/state';
+      const stateTopic = TOPIC_PREFIX + currentRoomCode + '/state';
 
       if (localChannel) {
         localChannel.postMessage({ type: 'state', payload });
@@ -611,6 +802,107 @@
           c.publish(stateTopic, jsonStr, { qos: 0, retain: true });
         }
       });
+    }
+
+    // ================= BACKUP JSON & LIVE SYNC ANTAR PERANGKAT =================
+    function showSyncNote(msg) {
+      const note = document.getElementById('sync-status-note');
+      note.textContent = msg;
+      note.classList.remove('hidden');
+      setTimeout(() => note.classList.add('hidden'), 4500);
+    }
+
+    function exportRoomJson() {
+      saveRoomData();
+      const data = {
+        roomCode: currentRoomCode,
+        exportedAt: new Date().toISOString(),
+        groups: groups,
+        defaultTimer: gameState.defaultTimer
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `room-${currentRoomCode.toLowerCase()}-kata.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showSyncNote('✓ File backup berhasil diunduh!');
+    }
+
+    function importRoomJson(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.groups) || !parsed.groups.length) {
+            return alert('Format file tidak sesuai.');
+          }
+          groups = parsed.groups;
+          if (parsed.defaultTimer) {
+            gameState.defaultTimer = parsed.defaultTimer;
+            gameState.timer = parsed.defaultTimer;
+          }
+          gameState.groupIndex = 0;
+          gameState.wordIndex = 0;
+          saveRoomData();
+          renderEditGroupSelect();
+          sendSyncPayload();
+          showSyncNote('✓ Daftar kata berhasil dimuat ke Room ' + currentRoomCode + '!');
+        } catch (err) {
+          alert('Gagal membaca file JSON.');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function beamRoomDataToOtherOperator() {
+      if (!currentRoomCode) return;
+      const syncTopic = TOPIC_PREFIX + currentRoomCode + '/fullsync';
+      const packet = {
+        senderId: operatorInstanceId,
+        sentAt: Date.now(),
+        groups: groups,
+        defaultTimer: gameState.defaultTimer
+      };
+      if (localChannel) {
+        localChannel.postMessage({ type: 'fullsync', payload: packet });
+      }
+      let sent = false;
+      mqttClients.forEach(c => {
+        if (c.connected) {
+          c.publish(syncTopic, JSON.stringify(packet), { qos: 0 });
+          sent = true;
+        }
+      });
+      if (sent) {
+        showSyncNote('📡 Daftar kata dipancarkan! Pastikan HP tujuan sedang membuka Mode Operator di Room ' + currentRoomCode);
+      } else {
+        alert('Belum terhubung ke server. Periksa koneksi internet atau gunakan fitur Simpan File (.json).');
+      }
+    }
+
+    function handleIncomingFullSync(packet) {
+      if (!packet || packet.senderId === operatorInstanceId) return;
+      if (!Array.isArray(packet.groups) || !packet.groups.length) return;
+      const totalWords = packet.groups.reduce((s, g) => s + (g.items ? g.items.length : 0), 0);
+      if (!confirm(`Terima kiriman daftar kata (${packet.groups.length} kelompok, ${totalWords} kata) ke Room "${currentRoomCode}" di perangkat ini?`)) {
+        return;
+      }
+      groups = packet.groups;
+      if (packet.defaultTimer) {
+        gameState.defaultTimer = packet.defaultTimer;
+        gameState.timer = packet.defaultTimer;
+      }
+      gameState.groupIndex = 0;
+      gameState.wordIndex = 0;
+      saveRoomData();
+      renderOperatorUI();
+      renderEditGroupSelect();
+      showSyncNote('✓ Daftar kata berhasil diterima dan disimpan di perangkat ini!');
     }
 
     // ================= OPERATOR CONTROLS =================
@@ -737,9 +1029,15 @@
       const grp = groups[gameState.groupIndex];
       if (!grp) return;
       grp.score = (grp.score || 0) + delta;
-      saveGroups();
       renderOperatorUI();
       sendSyncPayload(delta > 0 ? 'correct' : null);
+    }
+
+    function resetAllScores() {
+      if (!confirm('Reset skor semua kelompok di room ini menjadi 0? (Daftar kata tetap aman)')) return;
+      groups.forEach(g => { g.score = 0; });
+      renderOperatorUI();
+      sendSyncPayload();
     }
 
     // ================= CUSTOM TIMER CONTROLS =================
@@ -749,7 +1047,7 @@
         clearInterval(timerInterval);
         gameState.timerRunning = false;
         btn.textContent = '▶️ Mulai';
-        saveGameState();
+        saveRoomData();
       } else {
         if (gameState.timer <= 0) {
           gameState.timer = gameState.defaultTimer || 60;
@@ -804,7 +1102,7 @@
     function renderEditGroupSelect() {
       const sel = document.getElementById('edit-group-select');
       sel.innerHTML = groups.map((g, idx) => `<option value="${idx}">${escapeHtml(g.name)}</option>`).join('');
-      sel.value = gameState.groupIndex;
+      if (gameState.groupIndex < groups.length) sel.value = gameState.groupIndex;
       renderEditGroup();
     }
 
@@ -832,19 +1130,30 @@
       if (!name) return;
       groups.push({ id: 'g' + Date.now(), name, score: 0, items: [] });
       input.value = '';
-      saveGroups();
       gameState.groupIndex = groups.length - 1;
-      saveGameState();
+      saveRoomData();
       renderEditGroupSelect();
+    }
+
+    function renameCurrentGroup() {
+      const idx = parseInt(document.getElementById('edit-group-select').value, 10);
+      const grp = groups[idx];
+      if (!grp) return;
+      const newName = prompt('Ubah nama kelompok:', grp.name);
+      if (!newName || !newName.trim()) return;
+      grp.name = newName.trim();
+      saveRoomData();
+      renderEditGroupSelect();
+      sendSyncPayload();
     }
 
     function deleteCurrentGroup() {
       if (groups.length <= 1) return alert('Minimal harus ada 1 kelompok.');
       const idx = parseInt(document.getElementById('edit-group-select').value, 10);
+      if (!confirm(`Hapus "${groups[idx].name}"?`)) return;
       groups.splice(idx, 1);
       gameState.groupIndex = 0;
-      saveGroups();
-      saveGameState();
+      saveRoomData();
       renderEditGroupSelect();
     }
 
@@ -879,7 +1188,7 @@
 
       const media = pendingUploadedDataUrl || emojiInput.value.trim() || '🎯';
       groups[idx].items.push({ text, media });
-      saveGroups();
+      saveRoomData();
 
       textInput.value = '';
       emojiInput.value = '';
@@ -901,13 +1210,13 @@
         if (text) groups[idx].items.push({ text, media });
       });
       document.getElementById('bulk-textarea').value = '';
-      saveGroups();
+      saveRoomData();
       renderEditGroup();
     }
 
     function removeItem(gIdx, iIdx) {
       groups[gIdx].items.splice(iIdx, 1);
-      saveGroups();
+      saveRoomData();
       renderEditGroup();
     }
 
@@ -923,7 +1232,7 @@
 
     function startViewer(restoredCode) {
       const inputEl = document.getElementById('input-room-code');
-      const code = (restoredCode || inputEl.value || '').trim().toUpperCase();
+      const code = sanitizeRoomCode(restoredCode || inputEl.value);
       if (!code) return alert('Masukkan Kode Room dari HP Operator terlebih dahulu!');
 
       initAudio();
@@ -1071,11 +1380,14 @@
       else document.exitFullscreen();
     }
 
-    // ================= AUTO-RESTORE SAAT CHROME REFRESH =================
+    // ================= INIT & AUTO-RESTORE =================
     window.addEventListener('DOMContentLoaded', () => {
+      migrateLegacyDataIfNeeded();
+      renderSavedRoomsList();
+
       try {
         const session = JSON.parse(localStorage.getItem('icebreak_session') || 'null');
-        if (session && session.mode === 'operator') {
+        if (session && session.mode === 'operator' && session.code) {
           startOperator(session.code);
         } else if (session && session.mode === 'viewer' && session.code) {
           startViewer(session.code);
