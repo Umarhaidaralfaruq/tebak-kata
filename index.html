@@ -14,6 +14,11 @@
       0% { opacity: 0; transform: scale(0.9); }
       100% { opacity: 1; transform: scale(1); }
     }
+    .urgent-pulse { animation: urgentPulse 0.5s infinite alternate; }
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
@@ -46,9 +51,7 @@
 
         <!-- Daftar Room Tersimpan di Browser Ini -->
         <div id="saved-rooms-box" class="hidden pt-2 border-t border-slate-700/60 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">📂 Room Tersimpan di Perangkat Ini:</span>
-          </div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">📂 Room Tersimpan di Perangkat Ini:</span>
           <div id="saved-rooms-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
         </div>
       </div>
@@ -71,26 +74,40 @@
     </div>
   </div>
 
-  <!-- OPERATOR SCREEN -->
+  <!-- OPERATOR SCREEN (PANEL REMOTE) -->
   <div id="screen-operator" class="hidden max-w-lg mx-auto p-4 pb-24 space-y-4">
-    <!-- Header Room Status + Tombol Kembali -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <button onclick="backToLanding()" title="Kembali ke Daftar Room"
-          class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition shrink-0">
-          ← Room
-        </button>
-        <div>
-          <div class="text-[11px] text-slate-400">Room Aktif (Tersimpan Otomatis):</div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="op-room-code" class="text-xl font-extrabold tracking-widest text-indigo-400">-----</span>
-            <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menyambungkan...</span>
+    <!-- Header Room Status + Tombol Kembali & Slideshow -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button onclick="backToLanding()" title="Kembali ke Daftar Room"
+            class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition shrink-0">
+            ← Room
+          </button>
+          <div>
+            <div class="text-[11px] text-slate-400">Kode Room Aktif:</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="op-room-code" class="text-xl font-extrabold tracking-widest text-indigo-400">-----</span>
+              <span id="op-conn-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Menyambungkan...</span>
+            </div>
           </div>
         </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-op-sound" onclick="toggleOpSound()" title="Suara Efek di Perangkat Operator"
+            class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl font-bold text-emerald-300">
+            🔊 ON
+          </button>
+          <button onclick="cloneRoomToNewCode()" title="Salin semua kata di room ini ke kode baru"
+            class="text-[11px] text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl font-semibold">
+            Salin
+          </button>
+        </div>
       </div>
-      <button onclick="cloneRoomToNewCode()" title="Salin semua kata di room ini ke kode baru"
-        class="text-[11px] text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl shrink-0 font-semibold">
-        Salin Kode
+
+      <!-- Tombol Buka Slideshow di Mode Operator -->
+      <button onclick="openOperatorSlideshow()"
+        class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+        <span>🖥️ Buka Mode Slideshow (Tampilan Layar Penuh + Kontrol)</span>
       </button>
     </div>
 
@@ -102,9 +119,9 @@
 
     <!-- TAB 1: LIVE CONTROL -->
     <div id="op-tab-live" class="space-y-4">
-      <!-- Pilih Kelompok -->
+      <!-- Pilih Paket / Kelompok Kata -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
-        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Kelompok Aktif</label>
+        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Paket / Kategori Kata</label>
         <select id="op-group-select" onchange="selectGroup(this.value)"
           class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 font-bold text-white focus:outline-none focus:border-indigo-500">
         </select>
@@ -146,18 +163,39 @@
         </div>
       </div>
 
-      <!-- Skor Kelompok -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400 font-bold uppercase">Skor Kelompok</span>
-            <button onclick="resetAllScores()" class="text-[10px] text-slate-400 hover:text-white underline">Reset Skor</button>
-          </div>
-          <div id="op-score" class="text-3xl font-extrabold text-emerald-400">0</div>
+      <!-- PAPAN SKOR 2 KELOMPOK -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">🏆 Papan Skor 2 Kelompok</span>
+          <button onclick="resetAllScores()" class="text-[11px] text-slate-400 hover:text-rose-300 underline">Reset Skor</button>
         </div>
-        <div class="flex gap-2">
-          <button onclick="changeScore(-10)" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs font-bold">-10</button>
-          <button onclick="changeScore(10)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold">+10 Benar!</button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Kelompok 1 (Tim A) -->
+          <div class="bg-slate-950 border border-indigo-500/30 rounded-2xl p-3 text-center space-y-2">
+            <div class="flex items-center justify-center gap-1">
+              <span id="op-team0-name" class="text-xs font-extrabold text-indigo-300 truncate">Kelompok A</span>
+              <button onclick="renameTeam(0)" title="Ubah Nama Kelompok" class="text-[11px] text-slate-500 hover:text-white">✏️</button>
+            </div>
+            <div id="op-team0-score" class="text-3xl font-extrabold text-emerald-400">0</div>
+            <div class="flex gap-1.5 justify-center">
+              <button onclick="changeTeamScore(0, -10)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-lg text-xs font-bold">-10</button>
+              <button onclick="changeTeamScore(0, 10)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-lg text-xs font-bold">+10</button>
+            </div>
+          </div>
+
+          <!-- Kelompok 2 (Tim B) -->
+          <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-3 text-center space-y-2">
+            <div class="flex items-center justify-center gap-1">
+              <span id="op-team1-name" class="text-xs font-extrabold text-cyan-300 truncate">Kelompok B</span>
+              <button onclick="renameTeam(1)" title="Ubah Nama Kelompok" class="text-[11px] text-slate-500 hover:text-white">✏️</button>
+            </div>
+            <div id="op-team1-score" class="text-3xl font-extrabold text-emerald-400">0</div>
+            <div class="flex gap-1.5 justify-center">
+              <button onclick="changeTeamScore(1, -10)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-lg text-xs font-bold">-10</button>
+              <button onclick="changeTeamScore(1, 10)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-lg text-xs font-bold">+10</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -165,7 +203,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <div class="text-xs text-slate-400 font-bold uppercase">Timer (Detik)</div>
+            <div class="text-xs text-slate-400 font-bold uppercase">⏱️ Timer (Detik + Suara Jam)</div>
             <div id="op-timer" class="text-4xl font-extrabold text-amber-400">60</div>
           </div>
           <div class="flex items-center gap-2">
@@ -208,11 +246,9 @@
     <div id="op-tab-edit" class="hidden space-y-4">
       <!-- Backup & Pindah Device (Laptop <-> HP) -->
       <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-xs uppercase tracking-wider text-indigo-300">💾 Backup & Pindah Perangkat (Laptop ↔ HP)</h2>
-        </div>
+        <h2 class="font-bold text-xs uppercase tracking-wider text-indigo-300">💾 Backup & Pindah Perangkat (Laptop ↔ HP)</h2>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Kata-kata di room <strong id="backup-room-label" class="text-white">---</strong> otomatis tersimpan di browser ini. Jika kamu menyiapkan kata di Laptop dan ingin memakainya di HP saat hari-H, simpan file backup atau pancarkan langsung ke HP yang membuka Kode Room sama.
+          Kata-kata di room <strong id="backup-room-label" class="text-white">---</strong> otomatis tersimpan di browser ini. Jika menyiapkan kata di Laptop lalu hari-H buka dari HP, simpan file backup atau pancarkan langsung ke HP di Room yang sama.
         </p>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="exportRoomJson()" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">
@@ -229,31 +265,31 @@
         <div id="sync-status-note" class="hidden text-xs text-emerald-400 font-semibold text-center"></div>
       </div>
 
-      <!-- Tambah Kelompok -->
+      <!-- Tambah Paket Kata -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h2 class="font-bold text-sm">Tambah Kelompok Baru</h2>
+        <h2 class="font-bold text-sm">Tambah Paket / Kategori Kata Baru</h2>
         <div class="flex gap-2">
-          <input id="new-group-name" type="text" placeholder="Contoh: Kelompok 3 - Divisi IT"
+          <input id="new-group-name" type="text" placeholder="Contoh: Babak 3 - Istilah Kantor"
             class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
           <button onclick="addGroup()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-xl text-sm font-bold">+ Buat</button>
         </div>
       </div>
 
-      <!-- Editor Kelompok Terpilih -->
+      <!-- Editor Paket Terpilih -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <select id="edit-group-select" onchange="renderEditGroup()"
             class="flex-1 bg-slate-950 border border-slate-700 rounded-xl p-2.5 font-bold text-sm">
           </select>
           <button onclick="renameCurrentGroup()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2.5 rounded-xl text-xs font-bold">
-            Ubah Nama
+            Nama
           </button>
           <button onclick="deleteCurrentGroup()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-2.5 rounded-xl text-xs font-bold">
             Hapus
           </button>
         </div>
 
-        <!-- Tambah Satuan (Bisa Upload Gambar HP) -->
+        <!-- Tambah Satuan -->
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
           <div class="text-xs font-bold text-indigo-400">Tambah Kata + Gambar / Emoji</div>
           <input id="add-item-text" type="text" placeholder="Jawaban (misal: Lembur Akhir Bulan)"
@@ -268,7 +304,7 @@
           </div>
           <div id="upload-preview-note" class="hidden text-xs text-emerald-400">✓ Foto siap ditambahkan</div>
           <button onclick="addSingleItem()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold text-white">
-            + Tambahkan ke Kelompok Ini
+            + Tambahkan ke Paket Ini
           </button>
         </div>
 
@@ -289,10 +325,127 @@
     </div>
   </div>
 
-  <!-- VIEWER SCREEN (TABLET / PROYEKTOR) -->
+  <!-- OPERATOR SLIDESHOW OVERLAY (TAMPILAN PRESENTASI PENUH DI MODE OPERATOR) -->
+  <div id="op-slideshow-modal" class="hidden fixed inset-0 z-50 flex flex-col justify-between p-4 md:p-8 bg-gradient-to-br from-slate-950 via-indigo-950/50 to-slate-950 overflow-y-auto">
+    <!-- Top Bar Slideshow Operator -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span id="opss-group-badge" class="px-4 py-1.5 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs md:text-base">
+          Paket Kata
+        </span>
+        <span id="opss-word-progress" class="text-slate-400 font-semibold text-xs md:text-base"></span>
+      </div>
+
+      <div class="flex items-center gap-2 md:gap-3 flex-wrap">
+        <!-- Skor Kelompok 1 -->
+        <div class="bg-slate-900/85 border border-indigo-500/40 px-3 py-1.5 rounded-2xl flex items-center gap-2">
+          <div class="text-left">
+            <span id="opss-team0-name" class="text-[10px] md:text-xs text-indigo-300 uppercase font-extrabold block truncate max-w-[95px]">Kelompok A</span>
+            <span id="opss-team0-score" class="text-lg md:text-2xl font-extrabold text-emerald-400">0</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <button onclick="changeTeamScore(0, 10)" class="px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 rounded text-[10px] font-extrabold text-white">+10</button>
+            <button onclick="changeTeamScore(0, -10)" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[10px] font-bold text-slate-300">-10</button>
+          </div>
+        </div>
+
+        <!-- Skor Kelompok 2 -->
+        <div class="bg-slate-900/85 border border-cyan-500/40 px-3 py-1.5 rounded-2xl flex items-center gap-2">
+          <div class="text-left">
+            <span id="opss-team1-name" class="text-[10px] md:text-xs text-cyan-300 uppercase font-extrabold block truncate max-w-[95px]">Kelompok B</span>
+            <span id="opss-team1-score" class="text-lg md:text-2xl font-extrabold text-emerald-400">0</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <button onclick="changeTeamScore(1, 10)" class="px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 rounded text-[10px] font-extrabold text-white">+10</button>
+            <button onclick="changeTeamScore(1, -10)" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[10px] font-bold text-slate-300">-10</button>
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="bg-slate-900/85 border border-slate-800 px-3.5 py-1.5 rounded-2xl text-center min-w-[72px]">
+          <span class="text-[10px] md:text-xs text-slate-400 uppercase font-bold block">Waktu</span>
+          <span id="opss-timer" class="text-lg md:text-2xl font-extrabold text-amber-400">60</span>
+        </div>
+
+        <button onclick="toggleFullScreen()" title="Layar Penuh" class="p-2.5 bg-slate-900/85 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-300 text-sm">
+          ⛶
+        </button>
+        <button onclick="closeOperatorSlideshow()" class="px-3 py-2.5 bg-slate-900/85 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-700 rounded-2xl text-slate-300 hover:text-rose-200 text-xs font-bold">
+          ✕ Panel
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Stage Slideshow Operator -->
+    <div class="my-auto flex flex-col items-center justify-center text-center py-6">
+      <div id="opss-standby-box" class="space-y-4 pop-in">
+        <div class="text-7xl md:text-8xl mb-2">🎉</div>
+        <h2 id="opss-standby-title" class="text-4xl md:text-6xl font-extrabold tracking-tight text-white">SIAP-SIAP!</h2>
+        <p class="text-lg md:text-2xl text-slate-400">Perhatikan petunjuk di layar</p>
+      </div>
+
+      <div id="opss-active-box" class="hidden w-full max-w-4xl flex flex-col items-center justify-center space-y-6 md:space-y-8 pop-in">
+        <div id="opss-media-container" class="flex items-center justify-center"></div>
+        <div class="px-8 py-4 rounded-3xl bg-slate-900/85 border border-slate-800 shadow-2xl">
+          <span id="opss-word-text" class="text-4xl md:text-6xl font-extrabold tracking-wide text-white"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Floating Controls di Slideshow Operator -->
+    <div class="mx-auto w-full max-w-3xl">
+      <div class="flex justify-end mb-1.5">
+        <button id="btn-toggle-dock" onclick="toggleSlideshowDock()" class="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-white">
+          ⌄ Sembunyikan Kontrol
+        </button>
+      </div>
+
+      <div id="opss-control-dock" class="bg-slate-900/95 backdrop-blur border border-slate-800 rounded-2xl p-3 shadow-2xl space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <select id="opss-group-select" onchange="selectGroup(this.value)"
+            class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none">
+          </select>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="opss-btn-standby" onclick="toggleStandby()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">
+              ▶️ Tampilkan
+            </button>
+            <button id="opss-btn-img" onclick="toggleVisibility('showImage')" class="px-3 py-2 rounded-xl text-xs font-bold border bg-slate-950 border-slate-700">
+              🖼️ Gambar
+            </button>
+            <button id="opss-btn-txt" onclick="toggleVisibility('showText')" class="px-3 py-2 rounded-xl text-xs font-bold border bg-slate-950 border-slate-700">
+              🔤 Jawaban
+            </button>
+            <button id="opss-btn-timer" onclick="toggleTimer()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">
+              ⏱️ Mulai
+            </button>
+            <button onclick="resetToDefaultTimer()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">
+              ↺
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 ml-auto">
+            <button onclick="prevWord()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold">⬅️ Prev</button>
+            <button onclick="nextWord()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">Next ➡️</button>
+          </div>
+        </div>
+        <div class="hidden md:flex items-center justify-between text-[11px] text-slate-500 px-1">
+          <span>Shortcut: <strong>← / →</strong> Pindah Kata • <strong>Spasi</strong> Buka/Tutup Jawaban • <strong>T</strong> Mulai/Pause Timer • <strong>S</strong> Standby</span>
+          <span>Room: <strong id="opss-room-code" class="text-indigo-400">---</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER SCREEN (TABLET / PROYEKTOR PENONTON) -->
   <div id="screen-viewer" class="hidden min-h-screen flex flex-col justify-between p-6 md:p-10 bg-gradient-to-br from-slate-950 via-indigo-950/40 to-slate-950">
+    <!-- Banner Aktivasi Audio jika Browser Auto-Refresh -->
+    <div id="vw-audio-unlock" onclick="unlockViewerAudio()" class="hidden fixed bottom-14 left-1/2 -translate-x-1/2 z-40 cursor-pointer bg-amber-500 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full shadow-xl animate-bounce">
+      🔊 Ketuk layar sekali untuk mengaktifkan suara detik jam
+    </div>
+
     <!-- Top Bar -->
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex items-center justify-between gap-4 flex-wrap">
       <div class="flex items-center gap-3 flex-wrap">
         <span id="vw-group-badge" class="px-4 py-1.5 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-sm md:text-base">
           Menunggu Operator...
@@ -300,19 +453,31 @@
         <span id="vw-word-progress" class="text-slate-400 font-semibold text-sm md:text-base"></span>
       </div>
 
-      <div class="flex items-center gap-3">
-        <div class="bg-slate-900/80 border border-slate-800 px-4 py-2 rounded-2xl text-center">
-          <span class="text-xs text-slate-400 uppercase font-bold block">Skor</span>
-          <span id="vw-score" class="text-xl md:text-2xl font-extrabold text-emerald-400">0</span>
+      <div class="flex items-center gap-2.5 md:gap-3 flex-wrap">
+        <!-- Papan Skor 2 Kelompok di Layar Penonton -->
+        <div class="bg-slate-900/85 border border-indigo-500/40 px-4 py-2 rounded-2xl text-center min-w-[100px]">
+          <span id="vw-team0-name" class="text-[11px] text-indigo-300 uppercase font-extrabold block truncate max-w-[130px]">Kelompok A</span>
+          <span id="vw-team0-score" class="text-xl md:text-2xl font-extrabold text-emerald-400">0</span>
         </div>
-        <div class="bg-slate-900/80 border border-slate-800 px-4 py-2 rounded-2xl text-center min-w-[76px]">
-          <span class="text-xs text-slate-400 uppercase font-bold block">Waktu</span>
+
+        <div class="bg-slate-900/85 border border-cyan-500/40 px-4 py-2 rounded-2xl text-center min-w-[100px]">
+          <span id="vw-team1-name" class="text-[11px] text-cyan-300 uppercase font-extrabold block truncate max-w-[130px]">Kelompok B</span>
+          <span id="vw-team1-score" class="text-xl md:text-2xl font-extrabold text-emerald-400">0</span>
+        </div>
+
+        <!-- Timer -->
+        <div id="vw-timer-box" class="bg-slate-900/85 border border-slate-800 px-4 py-2 rounded-2xl text-center min-w-[78px] transition">
+          <span class="text-[11px] text-slate-400 uppercase font-bold block">Waktu</span>
           <span id="vw-timer" class="text-xl md:text-2xl font-extrabold text-amber-400">60</span>
         </div>
-        <button onclick="toggleFullScreen()" title="Layar Penuh" class="p-3 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-300">
+
+        <button id="btn-vw-sound" onclick="toggleViewerSound()" title="Suara Efek Penonton" class="p-3 bg-slate-900/85 hover:bg-slate-800 border border-slate-800 rounded-2xl text-emerald-300 text-sm font-bold">
+          🔊
+        </button>
+        <button onclick="toggleFullScreen()" title="Layar Penuh" class="p-3 bg-slate-900/85 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-300">
           ⛶
         </button>
-        <button onclick="backToLanding()" title="Keluar ke Menu Awal" class="px-3.5 py-3 bg-slate-900/80 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-800 rounded-2xl text-slate-400 hover:text-rose-300 text-xs font-bold transition">
+        <button onclick="backToLanding()" title="Keluar ke Menu Awal" class="px-3.5 py-3 bg-slate-900/85 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-800 rounded-2xl text-slate-400 hover:text-rose-300 text-xs font-bold transition">
           ✕ Keluar
         </button>
       </div>
@@ -349,8 +514,7 @@
       return [
         {
           id: 'g1',
-          name: 'Kelompok 1 - Kehidupan Kantor',
-          score: 0,
+          name: 'Babak 1 - Kehidupan Kantor',
           items: [
             { text: 'Rapat Senin Pagi', media: '👨‍💼📊☕' },
             { text: 'Gajian Turun', media: '💸🥳🛒' },
@@ -360,8 +524,7 @@
         },
         {
           id: 'g2',
-          name: 'Kelompok 2 - Kuliner Istirahat',
-          score: 0,
+          name: 'Babak 2 - Kuliner Istirahat',
           items: [
             { text: 'Ayam Geprek Pedas', media: '🍗🌶️🔥' },
             { text: 'Es Kopi Susu', media: '🧊☕🥛' },
@@ -369,6 +532,13 @@
             { text: 'Gorengan Hangat', media: '🍤🍌🫖' }
           ]
         }
+      ];
+    }
+
+    function createDefaultTeams() {
+      return [
+        { name: 'Kelompok A', score: 0 },
+        { name: 'Kelompok B', score: 0 }
       ];
     }
 
@@ -381,7 +551,8 @@
         showText: false,
         timer: 60,
         defaultTimer: 60,
-        timerRunning: false
+        timerRunning: false,
+        teams: createDefaultTeams()
       };
     }
 
@@ -392,6 +563,11 @@
     let currentRoomCode = '';
     let groups = createDefaultGroups();
     let gameState = createDefaultGameState();
+
+    let opSoundEnabled = localStorage.getItem('icebreak_op_sound') !== 'false';
+    let vwSoundEnabled = localStorage.getItem('icebreak_vw_sound') !== 'false';
+    let isOpSlideshowOpen = false;
+    let isDockHidden = false;
 
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
@@ -416,6 +592,17 @@
       return String(raw || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
     }
 
+    function ensureTwoTeams() {
+      if (!Array.isArray(gameState.teams) || gameState.teams.length < 2) {
+        const score0 = (groups[0] && typeof groups[0].score === 'number') ? groups[0].score : 0;
+        const score1 = (groups[1] && typeof groups[1].score === 'number') ? groups[1].score : 0;
+        gameState.teams = [
+          { name: 'Kelompok A', score: score0 },
+          { name: 'Kelompok B', score: score1 }
+        ];
+      }
+    }
+
     function getSavedRoomsIndex() {
       try {
         return JSON.parse(localStorage.getItem(ROOM_INDEX_KEY) || '[]');
@@ -426,6 +613,7 @@
 
     function saveRoomData() {
       if (!currentRoomCode) return;
+      ensureTwoTeams();
       const record = {
         code: currentRoomCode,
         updatedAt: Date.now(),
@@ -437,12 +625,12 @@
           showImage: gameState.showImage,
           showText: gameState.showText,
           timer: gameState.timer,
-          defaultTimer: gameState.defaultTimer
+          defaultTimer: gameState.defaultTimer,
+          teams: gameState.teams
         }
       };
       localStorage.setItem(ROOM_DATA_PREFIX + currentRoomCode, JSON.stringify(record));
 
-      // Update daftar index room
       let idxList = getSavedRoomsIndex().filter(r => r.code !== currentRoomCode);
       const totalWords = groups.reduce((acc, g) => acc + (g.items ? g.items.length : 0), 0);
       idxList.unshift({
@@ -461,6 +649,7 @@
           const parsed = JSON.parse(raw);
           groups = Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : createDefaultGroups();
           gameState = Object.assign(createDefaultGameState(), parsed.gameState || {}, { timerRunning: false });
+          ensureTwoTeams();
           return true;
         } catch (e) {}
       }
@@ -478,7 +667,6 @@
       renderSavedRoomsList();
     }
 
-    // Migrasi data versi lama (jika sudah sempat mengetik kata di versi sebelumnya)
     function migrateLegacyDataIfNeeded() {
       const existingIdx = getSavedRoomsIndex();
       const legacyGroups = localStorage.getItem('icebreak_groups');
@@ -490,6 +678,7 @@
           currentRoomCode = legacyCode;
           groups = parsedGroups;
           gameState = Object.assign(createDefaultGameState(), legacyState, { timerRunning: false });
+          ensureTwoTeams();
           saveRoomData();
           currentRoomCode = '';
         } catch (e) {}
@@ -512,7 +701,7 @@
           class="flex items-center justify-between bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-xl px-3 py-2 cursor-pointer transition">
           <div>
             <div class="font-extrabold text-sm tracking-wider text-indigo-400">${escapeHtml(r.code)}</div>
-            <div class="text-[11px] text-slate-400">${r.groupCount} kelompok • ${r.wordCount} kata</div>
+            <div class="text-[11px] text-slate-400">${r.groupCount} paket • ${r.wordCount} kata</div>
           </div>
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg">Buka →</span>
@@ -523,8 +712,8 @@
       `).join('');
     }
 
-    function saveSession(mode, code) {
-      localStorage.setItem('icebreak_session', JSON.stringify({ mode, code }));
+    function saveSession(mode, code, slideshow = false) {
+      localStorage.setItem('icebreak_session', JSON.stringify({ mode, code, slideshow }));
     }
 
     function escapeHtml(str) {
@@ -533,45 +722,118 @@
       }[s]));
     }
 
-    // ================= SOUND EFFECTS =================
+    // ================= SOUND EFFECTS (TERMASUK DETAK JAM HITUNG MUNDUR) =================
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => {
+          document.getElementById('vw-audio-unlock').classList.add('hidden');
+        }).catch(() => {});
+      } else {
+        document.getElementById('vw-audio-unlock').classList.add('hidden');
+      }
     }
 
-    document.addEventListener('click', initAudio, { once: true });
-    document.addEventListener('touchstart', initAudio, { once: true });
+    function unlockViewerAudio() {
+      initAudio();
+      playTone('tick');
+    }
+
+    document.addEventListener('click', initAudio);
+    document.addEventListener('touchstart', initAudio);
+
+    function toggleOpSound() {
+      initAudio();
+      opSoundEnabled = !opSoundEnabled;
+      localStorage.setItem('icebreak_op_sound', opSoundEnabled ? 'true' : 'false');
+      updateSoundButtonsUI();
+      if (opSoundEnabled) playTone('tick');
+    }
+
+    function toggleViewerSound() {
+      initAudio();
+      vwSoundEnabled = !vwSoundEnabled;
+      localStorage.setItem('icebreak_vw_sound', vwSoundEnabled ? 'true' : 'false');
+      updateSoundButtonsUI();
+      if (vwSoundEnabled) playTone('tick');
+    }
+
+    function updateSoundButtonsUI() {
+      const opBtn = document.getElementById('btn-op-sound');
+      if (opBtn) {
+        opBtn.textContent = opSoundEnabled ? '🔊 ON' : '🔇 OFF';
+        opBtn.className = opSoundEnabled
+          ? 'text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl font-bold text-emerald-300'
+          : 'text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl font-bold text-slate-500';
+      }
+      const vwBtn = document.getElementById('btn-vw-sound');
+      if (vwBtn) {
+        vwBtn.textContent = vwSoundEnabled ? '🔊' : '🔇';
+        vwBtn.className = vwSoundEnabled
+          ? 'p-3 bg-slate-900/85 hover:bg-slate-800 border border-slate-800 rounded-2xl text-emerald-300 text-sm font-bold'
+          : 'p-3 bg-slate-900/85 hover:bg-slate-800 border border-slate-800 rounded-2xl text-slate-500 text-sm font-bold';
+      }
+    }
 
     function playTone(type) {
-      if (!audioCtx) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!type) return;
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+        return;
+      }
+
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.connect(gain);
       gain.connect(audioCtx.destination);
 
-      if (type === 'next') {
+      if (type === 'tick' || type === 'tock') {
+        // Suara detak jarum jam mekanik (tik / tok bergantian)
+        const startFreq = type === 'tick' ? 950 : 720;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } else if (type === 'tick_urgent') {
+        // Detak cepat & tegang saat sisa <= 5 detik
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1180, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.07);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      } else if (type === 'next') {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(523.25, now);
         osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
         gain.gain.setValueAtTime(0.25, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
       } else if (type === 'correct') {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(587.33, now);
         osc.frequency.setValueAtTime(880, now + 0.12);
         gain.gain.setValueAtTime(0.3, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
       } else if (type === 'timeup') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.linearRampToValueAtTime(140, now + 0.45);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-        osc.start(now); osc.stop(now + 0.5);
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.linearRampToValueAtTime(130, now + 0.55);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        osc.start(now);
+        osc.stop(now + 0.6);
       }
     }
 
@@ -593,6 +855,10 @@
     function backToLanding() {
       clearInterval(timerInterval);
       gameState.timerRunning = false;
+      isOpSlideshowOpen = false;
+      document.getElementById('op-slideshow-modal').classList.add('hidden');
+      document.getElementById('vw-audio-unlock').classList.add('hidden');
+
       const btnTimer = document.getElementById('btn-timer-toggle');
       if (btnTimer) btnTimer.textContent = '▶️ Mulai';
 
@@ -636,13 +902,13 @@
       startOperator(code);
     }
 
-    function startOperator(roomCode) {
+    function startOperator(roomCode, openSlideshow = false) {
       const code = sanitizeRoomCode(roomCode) || generateCode();
       currentRoomCode = code;
 
       loadRoomData(code);
       saveRoomData();
-      saveSession('operator', code);
+      saveSession('operator', code, openSlideshow);
 
       document.getElementById('screen-landing').classList.add('hidden');
       document.getElementById('screen-viewer').classList.add('hidden');
@@ -650,12 +916,13 @@
 
       document.getElementById('custom-timer-input').value = gameState.defaultTimer;
       document.getElementById('backup-room-label').textContent = code;
+      updateSoundButtonsUI();
 
       setupOperatorNetwork(code);
       switchOpTab('live');
+      if (openSlideshow) openOperatorSlideshow();
     }
 
-    // Menyalin seluruh kata di room saat ini ke kode baru tanpa mereset kata
     function cloneRoomToNewCode() {
       const suggested = generateCode();
       const rawNew = prompt(
@@ -668,11 +935,136 @@
 
       currentRoomCode = newCode;
       saveRoomData();
-      saveSession('operator', newCode);
+      saveSession('operator', newCode, isOpSlideshowOpen);
       document.getElementById('backup-room-label').textContent = newCode;
       setupOperatorNetwork(newCode);
       renderOperatorUI();
     }
+
+    // ================= OPERATOR SLIDESHOW MODE =================
+    function openOperatorSlideshow() {
+      initAudio();
+      isOpSlideshowOpen = true;
+      saveSession('operator', currentRoomCode, true);
+      document.getElementById('op-slideshow-modal').classList.remove('hidden');
+      renderOperatorSlideshow();
+    }
+
+    function closeOperatorSlideshow() {
+      isOpSlideshowOpen = false;
+      saveSession('operator', currentRoomCode, false);
+      document.getElementById('op-slideshow-modal').classList.add('hidden');
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      renderOperatorUI();
+    }
+
+    function toggleSlideshowDock() {
+      isDockHidden = !isDockHidden;
+      document.getElementById('opss-control-dock').classList.toggle('hidden', isDockHidden);
+      document.getElementById('btn-toggle-dock').textContent = isDockHidden
+        ? '⌃ Tampilkan Kontrol'
+        : '⌄ Sembunyikan Kontrol';
+    }
+
+    function renderOperatorSlideshow() {
+      if (!isOpSlideshowOpen) return;
+      ensureTwoTeams();
+      const grp = groups[gameState.groupIndex] || { name: '-', items: [] };
+      const item = grp.items[gameState.wordIndex] || { text: 'Kosong', media: '➕' };
+
+      document.getElementById('opss-room-code').textContent = currentRoomCode;
+      document.getElementById('opss-group-badge').textContent = grp.name;
+      document.getElementById('opss-word-progress').textContent = grp.items.length
+        ? `Kata ${gameState.wordIndex + 1} dari ${grp.items.length}`
+        : '0 Kata';
+
+      // Skor 2 Kelompok
+      document.getElementById('opss-team0-name').textContent = gameState.teams[0].name;
+      document.getElementById('opss-team0-score').textContent = gameState.teams[0].score;
+      document.getElementById('opss-team1-name').textContent = gameState.teams[1].name;
+      document.getElementById('opss-team1-score').textContent = gameState.teams[1].score;
+
+      // Timer
+      const timerEl = document.getElementById('opss-timer');
+      timerEl.textContent = gameState.timer;
+      timerEl.className = (gameState.timerRunning && gameState.timer <= 5 && gameState.timer > 0)
+        ? 'text-lg md:text-2xl font-extrabold text-rose-400 urgent-pulse inline-block'
+        : 'text-lg md:text-2xl font-extrabold text-amber-400';
+
+      // Dropdown Paket Kata
+      const select = document.getElementById('opss-group-select');
+      select.innerHTML = groups.map((g, idx) =>
+        `<option value="${idx}" ${idx === gameState.groupIndex ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length})</option>`
+      ).join('');
+
+      // Stage Standby vs Active
+      const standbyBox = document.getElementById('opss-standby-box');
+      const activeBox = document.getElementById('opss-active-box');
+
+      if (gameState.standby) {
+        standbyBox.classList.remove('hidden');
+        activeBox.classList.add('hidden');
+        document.getElementById('opss-standby-title').textContent = grp.name;
+      } else {
+        standbyBox.classList.add('hidden');
+        activeBox.classList.remove('hidden');
+
+        const mediaBox = document.getElementById('opss-media-container');
+        if (gameState.showImage && item.media) {
+          mediaBox.classList.remove('hidden');
+          renderMediaElement(
+            mediaBox,
+            item.media,
+            'max-h-[42vh] rounded-3xl shadow-2xl border-4 border-slate-800 object-contain pop-in',
+            'text-8xl md:text-[9.5rem] leading-none pop-in'
+          );
+        } else {
+          mediaBox.classList.add('hidden');
+        }
+
+        const wordText = document.getElementById('opss-word-text');
+        if (gameState.showText) {
+          wordText.textContent = item.text;
+          wordText.className = 'text-4xl md:text-6xl font-extrabold tracking-wide text-emerald-300';
+        } else {
+          wordText.textContent = '? ? ?';
+          wordText.className = 'text-3xl md:text-5xl font-extrabold tracking-widest text-slate-500';
+        }
+      }
+
+      // Dock button states
+      const btnStandby = document.getElementById('opss-btn-standby');
+      btnStandby.textContent = gameState.standby ? '▶️ Tampilkan' : '🙈 Standby';
+      btnStandby.className = gameState.standby
+        ? 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 animate-pulse'
+        : 'px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950';
+
+      const btnImg = document.getElementById('opss-btn-img');
+      btnImg.textContent = `🖼️ Gambar: ${gameState.showImage ? 'ON' : 'OFF'}`;
+      btnImg.className = `px-3 py-2 rounded-xl text-xs font-bold border ${gameState.showImage ? 'bg-indigo-600/30 border-indigo-500 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+
+      const btnTxt = document.getElementById('opss-btn-txt');
+      btnTxt.textContent = `🔤 Jawaban: ${gameState.showText ? 'ON' : 'OFF'}`;
+      btnTxt.className = `px-3 py-2 rounded-xl text-xs font-bold border ${gameState.showText ? 'bg-emerald-600/30 border-emerald-500 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+
+      const btnTimer = document.getElementById('opss-btn-timer');
+      btnTimer.textContent = gameState.timerRunning ? '⏸️ Pause' : '⏱️ Mulai';
+    }
+
+    // Keyboard shortcuts saat Mode Slideshow Operator terbuka
+    document.addEventListener('keydown', (e) => {
+      if (!isOpSlideshowOpen) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      if (e.key === 'ArrowRight') { e.preventDefault(); nextWord(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevWord(); }
+      else if (e.key === ' ') { e.preventDefault(); toggleVisibility('showText'); }
+      else if (e.key.toLowerCase() === 's') { e.preventDefault(); toggleStandby(); }
+      else if (e.key.toLowerCase() === 't') { e.preventDefault(); toggleTimer(); }
+      else if (e.key === 'Escape') { closeOperatorSlideshow(); }
+    });
 
     // ================= NETWORKING (MQTT OVER WEBSOCKETS) =================
     function setupOperatorNetwork(code) {
@@ -766,13 +1158,14 @@
     }
 
     function buildPayload(sfx = null) {
-      const activeGroup = groups[gameState.groupIndex] || { name: '-', score: 0, items: [] };
+      ensureTwoTeams();
+      const activeGroup = groups[gameState.groupIndex] || { name: '-', items: [] };
       const activeItem = activeGroup.items[gameState.wordIndex] || { text: 'Belum ada kata', media: '📝' };
       const seq = Date.now() * 100 + (msgSeq++ % 100);
       return {
         seq: seq,
         groupName: activeGroup.name,
-        score: activeGroup.score || 0,
+        teams: gameState.teams,
         wordIndex: gameState.wordIndex,
         totalWords: activeGroup.items.length,
         item: activeItem,
@@ -780,9 +1173,17 @@
         showImage: gameState.showImage,
         showText: gameState.showText,
         timer: gameState.timer,
+        timerRunning: gameState.timerRunning,
         sfx: sfx,
         sfxId: sfx ? seq : 0
       };
+    }
+
+    function triggerSyncAndSound(sfx = null) {
+      if (sfx && opSoundEnabled) {
+        playTone(sfx);
+      }
+      sendSyncPayload(sfx);
     }
 
     function sendSyncPayload(sfx = null) {
@@ -818,6 +1219,7 @@
         roomCode: currentRoomCode,
         exportedAt: new Date().toISOString(),
         groups: groups,
+        teams: gameState.teams,
         defaultTimer: gameState.defaultTimer
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -841,6 +1243,9 @@
             return alert('Format file tidak sesuai.');
           }
           groups = parsed.groups;
+          if (Array.isArray(parsed.teams) && parsed.teams.length >= 2) {
+            gameState.teams = parsed.teams.slice(0, 2);
+          }
           if (parsed.defaultTimer) {
             gameState.defaultTimer = parsed.defaultTimer;
             gameState.timer = parsed.defaultTimer;
@@ -849,6 +1254,7 @@
           gameState.wordIndex = 0;
           saveRoomData();
           renderEditGroupSelect();
+          renderOperatorUI();
           sendSyncPayload();
           showSyncNote('✓ Daftar kata berhasil dimuat ke Room ' + currentRoomCode + '!');
         } catch (err) {
@@ -866,6 +1272,7 @@
         senderId: operatorInstanceId,
         sentAt: Date.now(),
         groups: groups,
+        teams: gameState.teams,
         defaultTimer: gameState.defaultTimer
       };
       if (localChannel) {
@@ -879,7 +1286,7 @@
         }
       });
       if (sent) {
-        showSyncNote('📡 Daftar kata dipancarkan! Pastikan HP tujuan sedang membuka Mode Operator di Room ' + currentRoomCode);
+        showSyncNote('📡 Daftar kata dipancarkan! Pastikan HP tujuan membuka Mode Operator di Room ' + currentRoomCode);
       } else {
         alert('Belum terhubung ke server. Periksa koneksi internet atau gunakan fitur Simpan File (.json).');
       }
@@ -889,10 +1296,13 @@
       if (!packet || packet.senderId === operatorInstanceId) return;
       if (!Array.isArray(packet.groups) || !packet.groups.length) return;
       const totalWords = packet.groups.reduce((s, g) => s + (g.items ? g.items.length : 0), 0);
-      if (!confirm(`Terima kiriman daftar kata (${packet.groups.length} kelompok, ${totalWords} kata) ke Room "${currentRoomCode}" di perangkat ini?`)) {
+      if (!confirm(`Terima kiriman daftar kata (${packet.groups.length} paket, ${totalWords} kata) ke Room "${currentRoomCode}" di perangkat ini?`)) {
         return;
       }
       groups = packet.groups;
+      if (Array.isArray(packet.teams) && packet.teams.length >= 2) {
+        gameState.teams = packet.teams.slice(0, 2);
+      }
       if (packet.defaultTimer) {
         gameState.defaultTimer = packet.defaultTimer;
         gameState.timer = packet.defaultTimer;
@@ -921,6 +1331,7 @@
     }
 
     function renderOperatorUI() {
+      ensureTwoTeams();
       if (gameState.groupIndex >= groups.length) gameState.groupIndex = 0;
       const select = document.getElementById('op-group-select');
       select.innerHTML = groups.map((g, idx) =>
@@ -953,14 +1364,22 @@
       btnTxt.textContent = `🔤 Teks Kata: ${gameState.showText ? 'ON' : 'OFF'}`;
       btnTxt.className = `py-2.5 px-3 rounded-xl font-bold text-xs border transition ${gameState.showText ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
 
-      document.getElementById('op-score').textContent = grp.score || 0;
+      // Render Skor 2 Kelompok
+      document.getElementById('op-team0-name').textContent = gameState.teams[0].name;
+      document.getElementById('op-team0-score').textContent = gameState.teams[0].score;
+      document.getElementById('op-team1-name').textContent = gameState.teams[1].name;
+      document.getElementById('op-team1-score').textContent = gameState.teams[1].score;
+
       document.getElementById('op-timer').textContent = gameState.timer;
+      document.getElementById('btn-timer-toggle').textContent = gameState.timerRunning ? '⏸️ Pause' : '▶️ Mulai';
 
       document.getElementById('op-word-list-pills').innerHTML = grp.items.map((it, idx) =>
         `<button onclick="jumpToWord(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${idx === gameState.wordIndex ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'}">
           ${idx + 1}. ${escapeHtml(it.text)}
         </button>`
       ).join('');
+
+      renderOperatorSlideshow();
     }
 
     function renderMediaElement(container, mediaStr, imgClass, emojiClass) {
@@ -990,13 +1409,13 @@
     function toggleStandby() {
       gameState.standby = !gameState.standby;
       renderOperatorUI();
-      sendSyncPayload(gameState.standby ? null : 'next');
+      triggerSyncAndSound(gameState.standby ? null : 'next');
     }
 
     function toggleVisibility(field) {
       gameState[field] = !gameState[field];
       renderOperatorUI();
-      sendSyncPayload();
+      triggerSyncAndSound(field === 'showText' && gameState.showText ? 'next' : null);
     }
 
     function nextWord() {
@@ -1006,7 +1425,7 @@
         gameState.wordIndex++;
         if (gameState.showImage) gameState.showText = false;
         renderOperatorUI();
-        sendSyncPayload('next');
+        triggerSyncAndSound('next');
       }
     }
 
@@ -1014,7 +1433,7 @@
       if (gameState.wordIndex > 0) {
         gameState.wordIndex--;
         renderOperatorUI();
-        sendSyncPayload('next');
+        triggerSyncAndSound('next');
       }
     }
 
@@ -1022,48 +1441,75 @@
       gameState.wordIndex = idx;
       if (gameState.showImage) gameState.showText = false;
       renderOperatorUI();
-      sendSyncPayload('next');
+      triggerSyncAndSound('next');
     }
 
-    function changeScore(delta) {
-      const grp = groups[gameState.groupIndex];
-      if (!grp) return;
-      grp.score = (grp.score || 0) + delta;
+    // ================= KONTROL SKOR 2 KELOMPOK =================
+    function changeTeamScore(teamIdx, delta) {
+      ensureTwoTeams();
+      if (!gameState.teams[teamIdx]) return;
+      gameState.teams[teamIdx].score = (gameState.teams[teamIdx].score || 0) + delta;
       renderOperatorUI();
-      sendSyncPayload(delta > 0 ? 'correct' : null);
+      triggerSyncAndSound(delta > 0 ? 'correct' : null);
     }
 
-    function resetAllScores() {
-      if (!confirm('Reset skor semua kelompok di room ini menjadi 0? (Daftar kata tetap aman)')) return;
-      groups.forEach(g => { g.score = 0; });
+    function renameTeam(teamIdx) {
+      ensureTwoTeams();
+      const current = gameState.teams[teamIdx].name;
+      const updated = prompt('Masukkan nama kelompok:', current);
+      if (!updated || !updated.trim()) return;
+      gameState.teams[teamIdx].name = updated.trim().slice(0, 24);
       renderOperatorUI();
       sendSyncPayload();
     }
 
-    // ================= CUSTOM TIMER CONTROLS =================
+    function resetAllScores() {
+      if (!confirm('Reset skor kedua kelompok menjadi 0?')) return;
+      ensureTwoTeams();
+      gameState.teams[0].score = 0;
+      gameState.teams[1].score = 0;
+      renderOperatorUI();
+      sendSyncPayload();
+    }
+
+    // ================= CUSTOM TIMER + EFEK SUARA DETIK JAM =================
     function toggleTimer() {
-      const btn = document.getElementById('btn-timer-toggle');
+      initAudio();
       if (gameState.timerRunning) {
         clearInterval(timerInterval);
         gameState.timerRunning = false;
-        btn.textContent = '▶️ Mulai';
-        saveRoomData();
+        renderOperatorUI();
+        sendSyncPayload();
       } else {
         if (gameState.timer <= 0) {
           gameState.timer = gameState.defaultTimer || 60;
-          document.getElementById('op-timer').textContent = gameState.timer;
         }
         gameState.timerRunning = true;
-        btn.textContent = '⏸️ Pause';
+        renderOperatorUI();
+        triggerSyncAndSound('tick');
+
         timerInterval = setInterval(() => {
           if (gameState.timer > 0) {
             gameState.timer--;
-            document.getElementById('op-timer').textContent = gameState.timer;
-            sendSyncPayload(gameState.timer === 0 ? 'timeup' : null);
+            let tickSfx = null;
+            if (gameState.timer === 0) {
+              tickSfx = 'timeup';
+            } else if (gameState.timer <= 5) {
+              tickSfx = 'tick_urgent';
+            } else {
+              tickSfx = (gameState.timer % 2 === 0) ? 'tick' : 'tock';
+            }
+
+            if (gameState.timer === 0) {
+              clearInterval(timerInterval);
+              gameState.timerRunning = false;
+            }
+            renderOperatorUI();
+            triggerSyncAndSound(tickSfx);
           } else {
             clearInterval(timerInterval);
             gameState.timerRunning = false;
-            btn.textContent = '▶️ Mulai';
+            renderOperatorUI();
           }
         }, 1000);
       }
@@ -1076,9 +1522,8 @@
       gameState.defaultTimer = parsed;
       gameState.timer = parsed;
 
-      document.getElementById('btn-timer-toggle').textContent = '▶️ Mulai';
-      document.getElementById('op-timer').textContent = parsed;
       document.getElementById('custom-timer-input').value = parsed;
+      renderOperatorUI();
       sendSyncPayload();
     }
 
@@ -1094,11 +1539,11 @@
 
     function adjustTimer(delta) {
       gameState.timer = Math.max(0, gameState.timer + delta);
-      document.getElementById('op-timer').textContent = gameState.timer;
+      renderOperatorUI();
       sendSyncPayload();
     }
 
-    // ================= EDITOR KELOMPOK & UPLOAD GAMBAR =================
+    // ================= EDITOR PAKET KATA & UPLOAD GAMBAR =================
     function renderEditGroupSelect() {
       const sel = document.getElementById('edit-group-select');
       sel.innerHTML = groups.map((g, idx) => `<option value="${idx}">${escapeHtml(g.name)}</option>`).join('');
@@ -1128,7 +1573,7 @@
       const input = document.getElementById('new-group-name');
       const name = input.value.trim();
       if (!name) return;
-      groups.push({ id: 'g' + Date.now(), name, score: 0, items: [] });
+      groups.push({ id: 'g' + Date.now(), name, items: [] });
       input.value = '';
       gameState.groupIndex = groups.length - 1;
       saveRoomData();
@@ -1139,7 +1584,7 @@
       const idx = parseInt(document.getElementById('edit-group-select').value, 10);
       const grp = groups[idx];
       if (!grp) return;
-      const newName = prompt('Ubah nama kelompok:', grp.name);
+      const newName = prompt('Ubah nama paket kata:', grp.name);
       if (!newName || !newName.trim()) return;
       grp.name = newName.trim();
       saveRoomData();
@@ -1148,7 +1593,7 @@
     }
 
     function deleteCurrentGroup() {
-      if (groups.length <= 1) return alert('Minimal harus ada 1 kelompok.');
+      if (groups.length <= 1) return alert('Minimal harus ada 1 paket kata.');
       const idx = parseInt(document.getElementById('edit-group-select').value, 10);
       if (!confirm(`Hapus "${groups[idx].name}"?`)) return;
       groups.splice(idx, 1);
@@ -1230,20 +1675,26 @@
       return id;
     }
 
-    function startViewer(restoredCode) {
+    function startViewer(restoredCode, isAutoRestore = false) {
       const inputEl = document.getElementById('input-room-code');
       const code = sanitizeRoomCode(restoredCode || inputEl.value);
       if (!code) return alert('Masukkan Kode Room dari HP Operator terlebih dahulu!');
 
       initAudio();
+      if (isAutoRestore && audioCtx && audioCtx.state === 'suspended') {
+        document.getElementById('vw-audio-unlock').classList.remove('hidden');
+      }
+
       cleanupNetwork();
       lastAppliedSeq = 0;
 
       saveSession('viewer', code);
       inputEl.value = code;
+      updateSoundButtonsUI();
 
       document.getElementById('screen-landing').classList.add('hidden');
       document.getElementById('screen-operator').classList.add('hidden');
+      document.getElementById('op-slideshow-modal').classList.add('hidden');
       document.getElementById('screen-viewer').classList.remove('hidden');
       document.getElementById('vw-room-label').textContent = code;
       document.getElementById('vw-conn-status').textContent = '🔄 Menghubungkan ke Room ' + code + '...';
@@ -1328,12 +1779,37 @@
     function renderViewerState(data) {
       if (data.sfx && data.sfxId && data.sfxId !== lastPlayedSfxId) {
         lastPlayedSfxId = data.sfxId;
-        playTone(data.sfx);
+        if (vwSoundEnabled) {
+          if (audioCtx && audioCtx.state === 'suspended') {
+            document.getElementById('vw-audio-unlock').classList.remove('hidden');
+          }
+          playTone(data.sfx);
+        }
       }
 
       document.getElementById('vw-group-badge').textContent = data.groupName;
-      document.getElementById('vw-score').textContent = data.score;
-      document.getElementById('vw-timer').textContent = data.timer;
+
+      // Render Skor 2 Kelompok di Penonton
+      const teams = Array.isArray(data.teams) && data.teams.length >= 2
+        ? data.teams
+        : [{ name: 'Kelompok A', score: 0 }, { name: 'Kelompok B', score: 0 }];
+      document.getElementById('vw-team0-name').textContent = teams[0].name;
+      document.getElementById('vw-team0-score').textContent = teams[0].score;
+      document.getElementById('vw-team1-name').textContent = teams[1].name;
+      document.getElementById('vw-team1-score').textContent = teams[1].score;
+
+      // Render Timer + Efek Visual Urgent <= 5 detik
+      const timerEl = document.getElementById('vw-timer');
+      const timerBox = document.getElementById('vw-timer-box');
+      timerEl.textContent = data.timer;
+      if (data.timerRunning && data.timer <= 5 && data.timer > 0) {
+        timerEl.className = 'text-xl md:text-2xl font-extrabold text-rose-400 urgent-pulse inline-block';
+        timerBox.className = 'bg-rose-950/60 border border-rose-500 px-4 py-2 rounded-2xl text-center min-w-[78px] transition';
+      } else {
+        timerEl.className = 'text-xl md:text-2xl font-extrabold text-amber-400';
+        timerBox.className = 'bg-slate-900/85 border border-slate-800 px-4 py-2 rounded-2xl text-center min-w-[78px] transition';
+      }
+
       document.getElementById('vw-word-progress').textContent = data.totalWords
         ? `Kata ${data.wordIndex + 1} dari ${data.totalWords}`
         : '';
@@ -1384,13 +1860,14 @@
     window.addEventListener('DOMContentLoaded', () => {
       migrateLegacyDataIfNeeded();
       renderSavedRoomsList();
+      updateSoundButtonsUI();
 
       try {
         const session = JSON.parse(localStorage.getItem('icebreak_session') || 'null');
         if (session && session.mode === 'operator' && session.code) {
-          startOperator(session.code);
+          startOperator(session.code, Boolean(session.slideshow));
         } else if (session && session.mode === 'viewer' && session.code) {
-          startViewer(session.code);
+          startViewer(session.code, true);
         }
       } catch (e) {}
     });
